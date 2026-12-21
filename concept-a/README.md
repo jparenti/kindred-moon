@@ -24,6 +24,10 @@ Then open http://localhost:8000/concept-a/. Opening `index.html` directly also w
 
 "Pause motion" (top photo and footer) turns the scroll story into a plain page. Visitors whose device asks for reduced motion get that version from the start.
 
+## Logo ideas
+
+http://localhost:8000/concept-a/logos/ shows four organic marks that explore "kindred", with an SVG of each. They are sketches and are not used on the site.
+
 ## Swap the body typeface
 
 Figma uses Domaine Text, which needs a web licence from Klim. Frank Ruhl Libre stands in for it. To swap, add the font files to `fonts/`, add an `@font-face` rule in `css/site.css`, and change `--serif`.
