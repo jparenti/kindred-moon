@@ -1,0 +1,6 @@
+# GitHub Pages: publish the sites, leave out the files used to make them.
+exclude:
+  - README.md
+  - "*/README.md"
+  - concept-b/art
+  - concept-e/source
