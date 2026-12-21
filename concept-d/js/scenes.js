@@ -20,6 +20,9 @@
     this.A = { x: s.cx, y: s.cy, r: s.r };
     this.B = s.small && !s.wide ? { x: W * 0.5, y: H * 0.2, r: Math.min(H * 0.1, W / 5.15) } : { x: W * 0.635, y: H * 0.315, r: Math.min(H * 0.185, W * 0.128) };
     this.outX = s.small ? W - 15 : W * 0.94;
+    /* the line comes in above the headline, however short the window is */
+    var h1 = this.a && this.a.querySelector('h1');
+    this.sky = h1 ? Math.min(H * 0.17, this.a.offsetTop + h1.offsetTop - H * 0.05 - 12) : H * 0.17;
     this.outY = H - 56;
   };
   /* p: how far through the scroll. reveal: how much of the line has been drawn. */
@@ -44,7 +47,7 @@
     /* in from the left edge, out to the bottom of the screen */
     var a = TAIL, z = TAIL + N - 1, half = TAIL / 2, H = s.h, V = s.w;
     /* the way in passes over the headline first, and drops below it as the words change */
-    var tall = s.small && !s.wide, ax = tall ? V * 0.3 : V * 0.34, ay = lerp(tall ? H * 0.115 : H * 0.17, tall ? H * 0.5 : H * 0.86, go), slope = lerp(0.02, -0.07, go) * H;
+    var tall = s.small && !s.wide, ax = tall ? V * 0.3 : V * 0.34, ay = lerp(tall ? H * 0.115 : this.sky, tall ? H * 0.5 : H * 0.86, go), slope = lerp(0.02, -0.07, go) * H;
     KM.tail(X, Y, W, 0, half, -30, ay + H * lerp(0.05, 0.07, go), V * 0.3, lerp(-0.06, -0.02, go) * H, ax * lerp(1, 0.62, go), ay, V * 0.3, slope, bw * 0.6, bw * 0.8, 11);
     KM.tail(X, Y, W, half, half, ax * lerp(1, 0.62, go), ay, V * lerp(0.42, 0.12, go), slope, X[a], Y[a], (X[a + 6] - X[a]) * 9, (Y[a + 6] - Y[a]) * 9, bw * 0.8, W[a], 13);
     if (tall) {
