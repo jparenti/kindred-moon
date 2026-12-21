@@ -1,0 +1,55 @@
+title: Book a free 15-minute call | Kindred Moon Counseling
+description: Ask for a free 15-minute call with Francesca Parenti, AMFT. Two things to fill in, and the rest is up to you.
+---
+<section class="book">
+  <div class="book-side">
+    <div class="pair">
+      <img src="{{root}}assets/img/lamp-day.webp" alt="A full moon lamp on a stack of books, with dried flowers beside it." fetchpriority="high">
+      <img class="by-lamp" src="{{root}}assets/img/lamp-night.webp" alt="">
+    </div>
+  </div>
+  <div class="book-main">
+    <h1>Book a free call</h1>
+    <p class="lead">I only need your name and email. I’ll write back within two business days to find a time for our 15 minutes.</p>
+    <form id="book-form" novalidate>
+      <div class="field">
+        <label for="name">Your name</label>
+        <input id="name" name="name" autocomplete="name" required aria-describedby="name-error">
+        <p class="error" id="name-error"></p>
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-error">
+        <p class="error" id="email-error"></p>
+      </div>
+      <fieldset class="chips">
+        <legend>Who is it for?</legend>
+        <div>
+          <label><input type="radio" name="who" value="me" checked><span>Me</span></label>
+          <label><input type="radio" name="who" value="teen"><span>My teen</span></label>
+          <label><input type="radio" name="who" value="family"><span>My family</span></label>
+          <label><input type="radio" name="who" value="unsure"><span>Not sure yet</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="chips">
+        <legend>Where would you like to meet?</legend>
+        <div>
+          <label><input type="radio" name="where" value="either" checked><span>Either is fine</span></label>
+          <label><input type="radio" name="where" value="office"><span>Spring Hill</span></label>
+          <label><input type="radio" name="where" value="online"><span>Online</span></label>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label for="note">Anything you’d like me to know? <span class="hint">Optional</span></label>
+        <textarea id="note" name="note" rows="4"></textarea>
+      </div>
+      <button class="button" type="submit">Ask for a call</button>
+      <p class="fine">Share only what you’re comfortable putting in writing. I don’t watch this inbox around the clock, so if you’re in crisis, call or text <a href="tel:988">988</a>.</p>
+    </form>
+    <div class="sent" id="sent" tabindex="-1" hidden>
+      <h2>Thank you. That was the hard part.</h2>
+      <p>On the live site, your note would now be on its way to Francesca and she’d write back within two business days.</p>
+      <p>This is a design preview, so nothing was sent.</p>
+    </div>
+  </div>
+</section>
