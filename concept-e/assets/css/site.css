@@ -216,11 +216,11 @@ html.lamp .brand .globe { fill: var(--butter); filter: drop-shadow(0 0 7px rgb(2
 .scene .pair { position: absolute; inset: 0; animation: room-in 2.2s cubic-bezier(.2, .7, .2, 1) both; }
 .scene::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(rgb(12 24 15 / .58), rgb(12 24 15 / .34) 9%, transparent 19%), linear-gradient(90deg, rgb(14 28 18 / .5), rgb(14 28 18 / .42) 28%, transparent 50%);
+  background: linear-gradient(rgb(12 24 15 / .58), rgb(12 24 15 / .34) 9%, transparent 19%), radial-gradient(46% 52% at 16% 34%, rgb(14 28 18 / .55), rgb(14 28 18 / .4) 50%, transparent);
 }
 @keyframes room-in { from { scale: 1.05; opacity: .25; } }
 .hero-text { position: relative; z-index: 2; padding: clamp(104px, 14.5svh, 168px) var(--edge) 0; }
-.hero h1 { font-size: clamp(2.75rem, min(5.5vw, 9.4svh), 7rem); line-height: .98; }
+.hero h1 { font-size: clamp(2.75rem, min(5.5vw, 9.4svh), 7rem); line-height: .98; animation: fade 1.2s .25s both; }
 .hero h1 .line { display: block; overflow: clip; overflow-clip-margin: .14em; }
 .hero h1 .line > span { display: block; animation: rise 1.1s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.25s + var(--i) * .1s); }
 @keyframes rise { from { translate: 0 1.15em; } }
@@ -260,7 +260,6 @@ html.lamp .brand .globe { fill: var(--butter); filter: drop-shadow(0 0 7px rgb(2
 @media (max-aspect-ratio: 4/5) {
   .hero h1 { text-wrap: balance; }
   .hero h1 .line, .hero h1 .line > span { display: inline; animation: none; }
-  .hero h1 { animation: fade 1.2s .25s both; }
 }
 @media (max-width: 480px) { .hero-actions .more { display: none; } }
 
@@ -292,10 +291,11 @@ html.lamp .brand .globe { fill: var(--butter); filter: drop-shadow(0 0 7px rgb(2
 .bays { display: grid; grid-template-columns: repeat(4, 1fr); }
 .bay { position: relative; display: block; aspect-ratio: 720 / 964; overflow: hidden; color: var(--milk); text-decoration: none; }
 .bay img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.bay .lit { opacity: 0; transition: opacity .7s cubic-bezier(.3, .6, .3, 1); }
+.bay .lit { opacity: .42; transition: opacity .7s cubic-bezier(.3, .6, .3, 1); }
+html.lamp .bay .lit { opacity: .1; }
 .bay .rest { transition: filter var(--dusk); }
-html.lamp .bay .rest { filter: brightness(.5) saturate(.9); }
-.bay:hover .lit, .bay:focus-visible .lit, .bay.is-lit .lit { opacity: 1; transition-duration: .28s; }
+html.lamp .bay .rest { filter: brightness(.72); }
+html .bay:hover .lit, html .bay:focus-visible .lit, html .bay.is-lit .lit { opacity: 1; transition-duration: .28s; }
 .bay::after { content: ""; position: absolute; inset: 0 0 45%; background: linear-gradient(rgb(20 10 4 / .62), rgb(20 10 4 / .5) 55%, transparent); }
 .bay:focus-visible { outline-offset: -8px; z-index: 1; }
 .bay-text { position: absolute; z-index: 1; inset: 0; padding: clamp(28px, 2.5vw, 44px) clamp(26px, 2.4vw, 42px); }
@@ -335,11 +335,11 @@ html.lamp .bay .rest { filter: brightness(.5) saturate(.9); }
 .frame { position: relative; }
 .frame .pair { aspect-ratio: 1; }
 .frame .slot {
-  position: absolute; left: 25.3%; top: 29.4%; width: 33.4%; height: 42.4%;
-  display: grid; place-content: center; text-align: center; padding: 1.2em;
-  color: #4a4a39; font-size: clamp(.8125rem, 1.15vw, 1.0625rem); line-height: 1.35;
+  position: absolute; left: 22.7%; top: 27.1%; width: 37.2%; height: 45.9%;
+  display: grid; place-content: center; text-align: center; padding: 1.2em; margin: 0;
+  color: #120f08; font-size: clamp(.8125rem, 1.15vw, 1.0625rem); line-height: 1.35;
 }
-.meet .frame { align-self: stretch; -webkit-mask: linear-gradient(90deg, #000 78%, transparent); mask: linear-gradient(90deg, #000 78%, transparent); }
+.meet .frame { align-self: stretch; -webkit-mask: linear-gradient(90deg, #000 70%, rgb(0 0 0 / .8) 80%, rgb(0 0 0 / .34) 91%, transparent); mask: linear-gradient(90deg, #000 70%, rgb(0 0 0 / .8) 80%, rgb(0 0 0 / .34) 91%, transparent); }
 .meet-text { padding: 72px var(--edge) 72px clamp(12px, 3vw, 56px); }
 .meet-text h2 { font-size: clamp(2.5rem, 4.9vw, 5.25rem); }
 .meet-text p { max-width: 29em; margin-top: 22px; }
@@ -366,7 +366,7 @@ html.lamp .bay .rest { filter: brightness(.5) saturate(.9); }
 /* ------------------------------------------------------------ the light's on */
 
 .evening { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: min(100svh, 1100px); background: var(--pine); color: var(--milk); overflow: hidden; transition: background-color 1.6s; }
-.evening .pair { position: absolute; inset: 0 0 0 auto; width: 56%; -webkit-mask: linear-gradient(270deg, #000 70%, transparent); mask: linear-gradient(270deg, #000 70%, transparent); }
+.evening .pair { position: absolute; inset: 0 0 0 auto; width: 56%; -webkit-mask: linear-gradient(270deg, #000 56%, rgb(0 0 0 / .78) 70%, rgb(0 0 0 / .3) 86%, transparent); mask: linear-gradient(270deg, #000 56%, rgb(0 0 0 / .78) 70%, rgb(0 0 0 / .3) 86%, transparent); }
 .evening .pair img { object-position: 60% 62%; }
 .evening .pair .by-lamp { transition: opacity 1.6s; }
 .evening.is-lit { background: #131f16; }
@@ -421,7 +421,7 @@ html.lamp .index a::before { background: var(--butter); }
 
 .hello { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: end; background: var(--wall); color: var(--milk); min-height: min(100svh, 1000px); overflow: hidden; transition: background-color var(--dusk); }
 .hello::after { content: ""; position: absolute; inset: 0 0 auto; height: 130px; background: linear-gradient(rgb(12 24 15 / .5), transparent); pointer-events: none; }
-.hello .frame { grid-column: 2; grid-row: 1; align-self: stretch; -webkit-mask: linear-gradient(270deg, #000 74%, transparent); mask: linear-gradient(270deg, #000 74%, transparent); }
+.hello .frame { grid-column: 2; grid-row: 1; align-self: stretch; -webkit-mask: linear-gradient(270deg, #000 56%, rgb(0 0 0 / .78) 70%, rgb(0 0 0 / .3) 86%, transparent); mask: linear-gradient(270deg, #000 56%, rgb(0 0 0 / .78) 70%, rgb(0 0 0 / .3) 86%, transparent); }
 .hello .frame .pair { position: absolute; inset: 0; margin: auto; width: max(100%, min(100svh, 1000px)); aspect-ratio: 1; left: 0; right: auto; }
 .hello .frame .pair .slot { z-index: 1; }
 .hello-text { grid-column: 1; grid-row: 1; padding: 148px 0 clamp(56px, 6vw, 96px) var(--edge); position: relative; z-index: 1; }

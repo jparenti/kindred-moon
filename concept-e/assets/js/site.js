@@ -58,7 +58,6 @@
   if (say) {
     const words = say.textContent.trim().split(/\s+/);
     say.setAttribute('aria-label', words.join(' '));
-    say.setAttribute('role', 'paragraph');
     say.innerHTML = words.map((w) => `<span class="w" aria-hidden="true">${w}</span>`).join(' ');
     const spans = all('.w', say);
     const light = () => {
