@@ -450,7 +450,7 @@
     for (var i = 0; i < 8; i++) {
       partShow[i] = calm ? +(i === part) : lerp(partShow[i], +(i === part), 0.12);
       var on = partShow[i], a = i * 45 - 110, mid = (a + 19.5) * Math.PI / 180, far = (1 - p) * w * 0.12 + on * w * 0.022;
-      KM.draw(g, PART_SHAPES[i], { x: w / 2 + far * Math.cos(mid), y: h / 2 + far * Math.sin(mid), r: R, a: a - (1 - p) * 26, s: 41, w: 0.8 + on * 0.2, tone: KM.mixTone([201, 186, 162], KM.TONES.clay, on) });
+      KM.draw(g, PART_SHAPES[i], { x: w / 2 + far * Math.cos(mid), y: h / 2 + far * Math.sin(mid), r: R, a: a - (1 - p) * 26, s: 41, w: 0.8 + on * 0.08, tone: KM.mixTone([201, 186, 162], KM.TONES.clay, on) });
     }
   });
   partButtons.forEach(function (b, i) {
@@ -459,6 +459,23 @@
     b.addEventListener('focus', function () { setPart(i); });
   });
   setPart(0);
+
+  /* ---------- pictures with a stroke behind the subject ---------- */
+  var PICS = { // centre and radius on the full 1122 x 1402 photo, and how far down it is cropped
+    mug:   { x: 612, y: 672, r: 375, crop: 0.5, s: [['one0', 262, 368, 'gold']] },
+    shoes: { x: 610, y: 1010, r: 330, crop: 0.92, s: [['three0', 118, 178, 'gold'], ['three1', 318, 100, 'clay']] }
+  };
+  $$('.pic').forEach(function (el) {
+    var q = PICS[el.dataset.pic];
+    new Scene($('canvas', el), function (g, w, h, t) {
+      var W = w / 1.28, H = h / 1.28, k = Math.max(W / 1122, H / 1402);
+      var p = calm ? 1 : soft(span(through(el), 0.12, 0.5)), sway = 1.5 * wave(t, 0.45);
+      var x = w * 0.14 / 1.28 + q.x * k, y = h * 0.14 / 1.28 + (H - 1402 * k) * q.crop + q.y * k;
+      q.s.forEach(function (s, i) {
+        KM.draw(g, s[0], { x: x, y: y, r: q.r * k, a: s[1] + (i ? -sway : sway) + (1 - p) * (i ? 60 : -60), s: Math.max(1, s[2] * p), w: 1, tone: s[3] });
+      });
+    });
+  });
 
   /* ---------- 9. questions: each marker is two halves that close when opened ---------- */
   $$('.faq summary').forEach(function (sum) {

@@ -28,7 +28,8 @@
       for (var j = 0; j <= N; j++) next[j] = j < 2 || j > N - 2 ? h[j] : (cur[j - 1] + cur[j] * 2 + cur[j + 1]) / 4;
       cur = next;
     }
-    return cur;
+    var top = Math.max.apply(null, cur);
+    return cur.map(function (v, j) { return lerp(v, top * 0.94 * Math.pow(Math.sin(Math.PI * U[j]), 0.6), 0.6); });
   }
 
   var SHAPES = {};
@@ -49,7 +50,7 @@
     clay: [168, 98, 70],
     moss: [122, 130, 92],
     sand: [214, 192, 156],
-    stone: [232, 224, 212],
+    stone: [233, 224, 206],
     umber: [132, 98, 66],
     bark: [92, 66, 46],
     ink: [31, 26, 23]
