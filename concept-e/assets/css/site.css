@@ -261,6 +261,13 @@ html.lamp .brand .globe { fill: var(--butter); filter: drop-shadow(0 0 7px rgb(2
   .hero h1 { text-wrap: balance; }
   .hero h1 .line, .hero h1 .line > span { display: inline; animation: none; }
 }
+@media (min-aspect-ratio: 4/5) and (max-height: 760px) {
+  .hero-text { padding-top: 92px; }
+  .hero h1 { font-size: clamp(2.5rem, min(5.2vw, 8.9svh), 7rem); }
+  .hero-text > p { margin-top: 14px; }
+  .hero-actions { margin-top: 18px; }
+  .hero-actions .button { min-height: 50px; }
+}
 @media (max-width: 480px) { .hero-actions .more { display: none; } }
 
 /* ------------------------------------------------------------ home: the name */
@@ -334,10 +341,10 @@ html .bay:hover .lit, html .bay:focus-visible .lit, html .bay.is-lit .lit { opac
 .meet { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; background: var(--wall); color: var(--milk); overflow: hidden; transition: background-color var(--dusk); }
 .frame { position: relative; }
 .frame .pair { aspect-ratio: 1; }
-.frame .slot {
-  position: absolute; left: 22.7%; top: 27.1%; width: 37.2%; height: 45.9%;
-  display: grid; place-content: center; text-align: center; padding: 1.2em; margin: 0;
-  color: #120f08; font-size: clamp(.8125rem, 1.15vw, 1.0625rem); line-height: 1.35;
+/* Her photo sits in the rendered frame. Multiply lets the sun, or the lamp, fall on it. */
+.frame .pair .portrait {
+  position: absolute; inset: auto; left: 26%; top: 30.6%; width: 30.6%; height: 38.9%;
+  object-fit: cover; object-position: 46% 0; mix-blend-mode: multiply; filter: brightness(1.16) contrast(.96);
 }
 .meet .frame { align-self: stretch; -webkit-mask: linear-gradient(90deg, #000 70%, rgb(0 0 0 / .8) 80%, rgb(0 0 0 / .34) 91%, transparent); mask: linear-gradient(90deg, #000 70%, rgb(0 0 0 / .8) 80%, rgb(0 0 0 / .34) 91%, transparent); }
 .meet-text { padding: 72px var(--edge) 72px clamp(12px, 3vw, 56px); }
@@ -348,7 +355,6 @@ html .bay:hover .lit, html .bay:focus-visible .lit, html .bay.is-lit .lit { opac
   .meet { grid-template-columns: 1fr; }
   .meet .frame { -webkit-mask: linear-gradient(#000 82%, transparent); mask: linear-gradient(#000 82%, transparent); }
   .meet-text { padding: 12px var(--edge) 88px; }
-  .frame .slot { font-size: clamp(.875rem, 2.4vw, 1.125rem); }
 }
 
 /* ------------------------------------------------------------ facts */
@@ -423,7 +429,6 @@ html.lamp .index a::before { background: var(--butter); }
 .hello::after { content: ""; position: absolute; inset: 0 0 auto; height: 130px; background: linear-gradient(rgb(12 24 15 / .5), transparent); pointer-events: none; }
 .hello .frame { grid-column: 2; grid-row: 1; align-self: stretch; -webkit-mask: linear-gradient(270deg, #000 56%, rgb(0 0 0 / .78) 70%, rgb(0 0 0 / .3) 86%, transparent); mask: linear-gradient(270deg, #000 56%, rgb(0 0 0 / .78) 70%, rgb(0 0 0 / .3) 86%, transparent); }
 .hello .frame .pair { position: absolute; inset: 0; margin: auto; width: max(100%, min(100svh, 1000px)); aspect-ratio: 1; left: 0; right: auto; }
-.hello .frame .pair .slot { z-index: 1; }
 .hello-text { grid-column: 1; grid-row: 1; padding: 148px 0 clamp(56px, 6vw, 96px) var(--edge); position: relative; z-index: 1; }
 .hello h1 { font-size: clamp(3.25rem, 7.6vw, 8.25rem); line-height: .95; max-width: 5em; }
 .hello p { max-width: 30em; margin-top: 24px; }

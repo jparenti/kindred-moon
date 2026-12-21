@@ -25,7 +25,6 @@ The lamp follows the visitor's clock (on from 7 pm to 6 am) until they use the s
 
 ## What still needs a real answer
 
-- Francesca's portrait. The frame on the home and About pages is waiting for it.
 - Session rates on the Fees page.
 - The form checks what you type but sends nothing. It needs a HIPAA-friendly form service before launch.
 - Pages carry `noindex` while this is a concept.
@@ -42,7 +41,7 @@ It needs nothing but Python, and it writes the finished pages. The CSS and JavaS
 
 ## The pictures
 
-Every picture is a 3D scene made for this site, in `source/render/`. Nothing is stock, and nothing is a photo of the real office. To render them again, install the `bpy`, `numpy` and `pillow` packages for Python, then:
+Every picture but one is a 3D scene made for this site, in `source/render/`. Nothing is stock, and nothing is a photo of the real office. The exception is Francesca's portrait, which comes from the draft site she made. It hangs in a rendered frame, so the sun and the lamp fall on it. To render them again, install the `bpy`, `numpy` and `pillow` packages for Python, then:
 
 ```
 cd source/render
