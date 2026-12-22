@@ -40,9 +40,9 @@ base = 1 - ss(414, 450, yy + noise(40, 3) * 9)
 mask = cv2.GaussianBlur(mask * base, (0, 0), 2.2)
 fall = 1 - .62 * ss(150, 440, yy)                                    # it is darker, and heavier, underneath
 v = cv2.GaussianBlur(light, (0, 0), 4) * fall
-grain = noise(.8, 5) * .055 * (.4 + v)
+grain = noise(.8, 5) * .085 * (.4 + v)
 v = np.clip(v + grain, 0, 1)
-stops = [(0, '#54644f'), (.26, '#7c8767'), (.5, '#b0ab80'), (.8, '#ecd3a2')]
+stops = [(0, '#3f5046'), (.26, '#687a6c'), (.5, '#a3a289'), (.8, '#ecc9a4')]
 hx = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
 c = np.broadcast_to(hx(stops[0][1]), (H, W, 3)).copy()
 for (a, _), (b, h) in zip(stops, stops[1:]):

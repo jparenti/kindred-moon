@@ -87,7 +87,7 @@
 
     const held = !t, fixed = !held || A.scene, s = el.style, off = fixed ? 0 : S;
     s.position = fixed ? 'fixed' : 'absolute';
-    s.zIndex = (held ? A.scene : B.scene) ? 0 : 2;     // a scene's hills, and what passes on the road, go in front
+    s.zIndex = (held ? A.scene : B.scene || !i) ? 0 : 2;     // a scene's hills, and what passes on the road, go in front; the first moon sets behind the trees
     s.width = s.height = p.d.toFixed(2) + 'px';
     s.transform = `translate3d(${(p.x - p.d / 2).toFixed(2)}px,${(p.y - p.d / 2 + off).toFixed(2)}px,0)`;
     paint(p.d, m, turn, o);

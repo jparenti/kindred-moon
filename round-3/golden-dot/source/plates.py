@@ -1,5 +1,5 @@
 """Backgrounds for the nine small scenes in "What you might be carrying".
-The hills are the same ones as at the top of the page, colored here instead of in the browser.
+The hills are the same ones as at the bottom of the page, colored here instead of in the browser.
 python plates.py <out folder>        writes bg-*.png, 960 x 660 (3 px per scene unit)"""
 import os
 import sys
@@ -11,7 +11,7 @@ IMG = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', '
 W, H, U = 960, 660, 3
 rng = np.random.default_rng(3)
 GRAIN = cv2.GaussianBlur(rng.standard_normal((H, W)).astype(np.float32), (0, 0), .8)
-GRAIN = GRAIN / GRAIN.std() * .11
+GRAIN = GRAIN / GRAIN.std() * .16
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
 
 
@@ -33,23 +33,23 @@ def ramp(v, stops):
     return out
 
 
-SKIES = {
-    'gold': [(0, '#3a4f41'), (.18, '#6d7c56'), (.36, '#b9a56d'), (.52, '#e6bd83'), (.68, '#f5d3a0')],
-    'moss': [(0, '#2f4238'), (.2, '#55694f'), (.42, '#9b9a68'), (.6, '#d9b57e'), (.76, '#f1cb97')],
-    'sage': [(0, '#46574a'), (.25, '#74816a'), (.5, '#a8a583'), (.75, '#d3bf95')],
-    'clay': [(0, '#4a5644'), (.18, '#86805a'), (.38, '#cfa06c'), (.56, '#eab684'), (.72, '#f6d2a4')],
+SKIES = {      # muted pine above, peach at the horizon
+    'gold': [(0, '#3d5244'), (.2, '#5b7059'), (.4, '#8f9c80'), (.54, '#cba47e'), (.68, '#eeb084')],
+    'moss': [(0, '#32463a'), (.22, '#4d6551'), (.44, '#7d9074'), (.6, '#bf9a78'), (.76, '#e8a87d')],
+    'sage': [(0, '#43564a'), (.25, '#5f7465'), (.5, '#86967f'), (.75, '#b4ab8e')],
+    'clay': [(0, '#435448'), (.18, '#6a7b66'), (.38, '#b0977a'), (.56, '#dfa27b'), (.72, '#f0b890')],
 }
 P = {
-    'far': ['#a8915f', '#bd9f69', '#d9b57b', '#f6d6a0'], 'mid': ['#6a6f49', '#87834f', '#b99a5f', '#f2c98b'],
-    'near': ['#3a4f40', '#586845', '#9b8f52', '#f0c480'], 'front': ['#273d31', '#3b5341', '#7c7e47', '#f4c87d'],
-    'dullfar': ['#8f9276', '#9fa081', '#b5b18c', '#d3c79c'], 'dullmid': ['#64705a', '#768063', '#959672', '#c6bb8b'],
-    'dullnear': ['#364a3e', '#4c5f4a', '#75805a', '#b3ab75'],
+    'far': ['#6f7761', '#878a70', '#b1a688', '#e6bd95'], 'mid': ['#475848', '#5e6c57', '#909075', '#dfae88'],
+    'near': ['#2a3a31', '#3d5143', '#6f7d61', '#e0aa7c'], 'front': ['#1f2c25', '#30433a', '#5b6d54', '#e6a878'],
+    'dullfar': ['#7b8a79', '#8c9a86', '#a3a78e', '#c4bd9c'], 'dullmid': ['#53665a', '#667866', '#87927a', '#b8b190'],
+    'dullnear': ['#2b3b33', '#3f5247', '#677660', '#a5a582'],
 }
 
 
 def sky(kind):
     im = ramp(yy / H, SKIES[kind])
-    return im * (1 + GRAIN[..., None] * .10)
+    return im * (1 + GRAIN[..., None] * .42)
 
 
 def hill(im, name, x, top, scale, pal, gain=1.0, flip=False, amp=.35, lift=0.0):
@@ -91,13 +91,13 @@ def strokes(seed, sx=26, sy=1.3):
     return n / n.std()
 
 
-def water(im, mask, deep=('#8d8f62', '#5d6f52', '#3b5142'), top=0.0):
+def water(im, mask, deep=('#8c9478', '#566b58', '#33473b'), top=0.0):
     """Still water: the sky upside down, broken by long flat strokes."""
     ys = np.where(mask.max(1) > 0)[0]
     t = np.clip((yy - ys[0]) / max(1, ys[-1] - ys[0]), 0, 1)
     n = strokes(5, 30, 1.6) * .06 + strokes(6, 60, 3) * .05
-    c = ramp(t + n, [(0, '#efcb95'), (.16, '#d3b27a'), (.42, deep[0]), (.72, deep[1]), (1, deep[2])])
-    c = c * (1 + GRAIN[..., None] * .10)
+    c = ramp(t + n, [(0, '#ecb58c'), (.16, '#c9a583'), (.42, deep[0]), (.72, deep[1]), (1, deep[2])])
+    c = c * (1 + GRAIN[..., None] * .38)
     return im * (1 - mask[..., None]) + c * mask[..., None]
 
 
@@ -147,12 +147,12 @@ s = spline(ROAD)
 c = np.array([px(a, b) for a, b in s[:, :2]])
 w = s[:, 2] * 5.2 * U
 edge = strokes(8, 5, 2) * .0
-for grow, color, soft in ((1.35, '#4d5b3c', 2.5), (1.0, '#d9b77c', .7)):
+for grow, color, soft in ((1.35, '#34463a', 2.5), (1.0, '#d8ae86', .7)):
     m = np.zeros((H, W), np.uint8)
     for (x, y), r in zip(np.repeat(c, 1, 0), w * grow):
         cv2.ellipse(m, (int(x * 8), int(y * 8)), (int(r * 1.5 * 8), int(r * .5 * 8)), 0, 0, 360, 255, -1, cv2.LINE_AA, 3)
     m = cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), soft)[..., None] * (.55 if grow > 1 else 1)
-    im = im * (1 - m) + col(color) * m * (1 + GRAIN[..., None] * .16) if grow == 1 else im * (1 - m) + col(color) * m
+    im = im * (1 - m) + col(color) * m * (1 + GRAIN[..., None] * .4) if grow == 1 else im * (1 - m) + col(color) * m
 out['adhd'] = im
 
 im = sky('gold')
@@ -166,7 +166,7 @@ right = hill(im.copy(), 'front', 1240, 262, .74, 'near', 1.2, lift=.12)
 left = hill(im.copy(), 'front', 1240, 262, .74, 'near', 1.2, True, lift=.12)
 for m, bank in ((L, left), (R, right)):
     sh = cv2.GaussianBlur(np.roll(m, 14, 0), (0, 0), 7)[..., None] * .4
-    im = im * (1 - sh) + col('#3b5142') * sh
+    im = im * (1 - sh) + col('#2d3f35') * sh
     im = im * (1 - m[..., None]) + bank * m[..., None]
 out['transition'] = im
 
@@ -183,11 +183,11 @@ ang = np.arctan2((yy - 494) / 118, (xx - 470) / 400)
 lobes = 1 + .045 * np.sin(3 * ang + .6) + .035 * np.sin(5 * ang + 2.1) + .018 * np.sin(9 * ang)
 e = np.hypot((xx - 470) / 400, (yy - 494) / 118) / lobes + strokes(12, 9, 5) * .008
 wet = np.clip((1.10 - e) * 9, 0, 1)
-im = im * (1 - .45 * wet[..., None]) + col('#38482f') * .45 * wet[..., None]
+im = im * (1 - .45 * wet[..., None]) + col('#2a3a31') * .45 * wet[..., None]
 pond = np.clip((1.0 - e) * 60, 0, 1)
-im = water(im, pond, ('#a59b67', '#75835a', '#4d624c'))
+im = water(im, pond, ('#a39c80', '#6d7f69', '#42574a'))
 rim = np.clip((e - .90) * 9, 0, 1) * pond * np.clip((520 - yy) / 90, 0, 1)
-im = im * (1 - .42 * rim[..., None]) + col('#38482f') * .42 * rim[..., None]
+im = im * (1 - .42 * rim[..., None]) + col('#2a3a31') * .42 * rim[..., None]
 out['trauma'] = im
 
 im = sky('gold')

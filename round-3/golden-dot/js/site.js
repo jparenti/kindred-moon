@@ -3,7 +3,7 @@
   const KM = window.KM, root = document.documentElement, $ = (s, c = document) => c.querySelector(s), $$ = (s, c = document) => [...c.querySelectorAll(s)];
   const still = root.classList.contains('still'), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), band = (v, a, b) => clamp((v - a) / (b - a), 0, 1);
 
-  /* a light paper grain for the skies, made from the same noise as the hills */
+  /* the grain of the skies, about as strong as the grain in the pictures */
   {
     const c = document.createElement('canvas'), x = c.getContext('2d'), n = KM.noise(); c.width = c.height = 512;
     const im = x.createImageData(512, 512);
@@ -16,20 +16,20 @@
       x.putImageData(im, 0, 0);
       c.toBlob(b => root.style.setProperty(name, `url(${URL.createObjectURL(b)})`));
     };
-    paper('--grain', [255, 240, 206], [38, 52, 38], 17, 20);
+    paper('--grain', [255, 244, 222], [22, 34, 26], devicePixelRatio > 1.4 ? 80 : 52, devicePixelRatio > 1.4 ? 112 : 76);
     root.style.setProperty('--grain-size', 512 / Math.min(2, devicePixelRatio || 1) * (devicePixelRatio > 1.4 ? 1.1 : 1) + 'px');
   }
 
   /* ---------- landscapes ---------- */
   const scenes = {};
-  const setup = (name, opts) => {
+  const setup = (name, opts) => {      // resolves when the landscape is on the page, or has given up
     const canvas = $(`canvas[data-scene="${name}"]`), host = canvas.parentNode;
     const fallback = () => host.classList.add('no-gl');      // shows the still picture from site.css
     try {
       const s = scenes[name] = new KM.Scene(canvas, { ...opts, lost: fallback });
       new IntersectionObserver(e => { s.seen = e[e.length - 1].isIntersecting; s.dirty = true; wake(); }, { rootMargin: '120px' }).observe(canvas);
-      s.load().then(() => { s.dirty = true; wake(); if (name === 'hero') rise(); }).catch(() => { fallback(); if (name === 'hero') rise(); });
-    } catch (e) { fallback(); if (name === 'hero') rise(); }
+      return s.load().then(() => { s.dirty = true; wake(); }).catch(fallback);
+    } catch (e) { fallback(); return Promise.resolve(); }
   };
   let t0 = 0, risen = still ? 1 : 0;
   const rise = () => { if (!t0) { t0 = performance.now(); wake(); } };
@@ -37,7 +37,7 @@
   /* ---------- one frame loop for the moon, the hills and the words on the drive ---------- */
   const bar = $('.bar'), drive = $('.drive'), beats = $$('.beat'), themed = $$('[data-theme]').filter(e => e !== bar);
   const marks = [[-.2, -.1, .17, .22], [.27, .32, .45, .50], [.55, .60, .69, .74], [.79, .84, 2, 3]];
-  let tops = [], raf = 0, prev = 0, drift = 0, fireAt = 0, lastS = -1;
+  let tops = [], raf = 0, prev = 0, drift = 0, lastS = -1;
   /* the big wordmark fills the width of the page, whichever of the two fonts is showing */
   const mega = $('.mega span');
   function fit() {
@@ -66,15 +66,12 @@
     }
     const H = scenes.hero, D = scenes.drive, M = scenes.morning;
     if (H && H.ready && H.seen) {
-      if (!still && now - fireAt > 95) { fireAt = now; H.fire = .9 + Math.sin(now * .011) * .05 + Math.random() * .13; H.flick = true; }
-      if (S !== lastS || H.dirty || (t0 && risen < 1)) { H.draw({ scroll: still ? 0 : S, moonX: KM.moon.x || innerWidth * .8 }); H.dirty = H.flick = false; }
-      else if (H.flick) { const s = KM.artScale(H.w), x = (H.w - KM.ART.w * s) * KM.focus(H.w); H.draw({ scroll: S, moonX: KM.moon.x || innerWidth * .8 }, [x + 1680 * s, H.h - (1475 - 1030) * s, 540 * s, 320 * s]); H.flick = false; }
-      if (!still) busy = true;
+      if (S !== lastS || H.dirty) { H.draw({ scroll: still ? 0 : S }); H.dirty = false; }
     }
     if (D && D.ready && D.seen) {
       const r = drive.getBoundingClientRect(), p = clamp(-r.top / Math.max(1, r.height - vh), 0, 1);
       if (!still) { drift += dt * .034; busy = true; }
-      D.draw({ progress: p + (r.top > 0 ? -r.top / vh * .04 : 0), drift, moonX: KM.moon.x }); D.dirty = false;
+      D.draw({ progress: still ? .62 : p + (r.top > 0 ? -r.top / vh * .04 : 0), drift, moonX: KM.moon.x || innerWidth * .8 }); D.dirty = false;
     }
     if (!still && (S !== lastS || (D && D.seen))) {      // the words keep going even if the landscape could not be drawn
       const r = drive.getBoundingClientRect(), p = clamp(-r.top / Math.max(1, r.height - vh), 0, 1);
@@ -88,9 +85,13 @@
   function wake(ms) { if (ms) awake = performance.now() + ms; if (!raf) raf = requestAnimationFrame(tick); }
   KM.moon.wake = wake;
 
-  setup('hero', { layers: KM.heroLayers(), ground: '#273d31', fade: 200, moonlight: .35 });
-  setup('drive', { layers: KM.driveLayers(), ground: '#273d31', fade: 130, moonlight: .25 });
-  setup('morning', { layers: KM.morningLayers(), ground: '#273d31', fade: 200, moonlight: 0, noFire: true });
+  /* the opening first, and the other two once it is there */
+  const INK = '#222e27';
+  setup('hero', { layers: KM.heroLayers(), ground: INK, fade: 170 }).then(() => {
+    rise();
+    setup('drive', { layers: KM.driveLayers(), ground: INK, fade: 130, moonlight: .25 });
+    setup('morning', { layers: KM.morningLayers(), ground: INK, fade: 200 });
+  });
 
   addEventListener('scroll', () => wake(), { passive: true });
   let rz; const relayout = () => { clearTimeout(rz); rz = setTimeout(() => { KM.scenes.resize(); layout(); }, 80); };
