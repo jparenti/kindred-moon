@@ -318,6 +318,7 @@ textarea { resize: vertical; min-height: 104px; }
   .wordmark { font-size: 25px; }
   .bar .pill { min-height: 44px; padding: 0 18px; font-size: 12px; }
   .hero-copy { padding-top: 104px; }
+  .hero-copy p { max-width: 16.5em; }      /* keeps the line off the bright part of the sky */
   .slot-hero { left: 74%; top: 57svh; width: 104px; }
   .statement p { padding-right: 0; }
   .slot-drive { left: 68%; top: 39%; width: 140px; }
