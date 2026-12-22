@@ -23,7 +23,7 @@ Replace the file and keep its shape.
 | Houses on the drive | `assets/img/d_street.webp` | A strip that repeats sideways, clear above the roofs |
 | Small scenes | `assets/img/small/` | `bg-*.webp` are 960 x 660, the rest are cut-outs |
 
-The Midjourney style test uses the `source/style-*.jpg` pictures as style references: `painted`, `grain` and `flat-clothes`. The ones that don't get picked can go.
+The Midjourney prompts use the `source/style-grain-*.jpg` pictures as style references: a grainy night print, with one warm light against muted pine. `style-painted-*` and `style-flat-clothes` are the two styles that were tested and not picked.
 
 ## Fonts
 
