@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Compare V1 and V2 | Kindred Moon</title>
+<title>Compare versions | Kindred Moon</title>
 <style>
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -25,62 +25,75 @@ iframe.on{visibility:visible}
 </head>
 <body>
 <header>
-  <div class="set" role="group" aria-label="Site">
-    <button type="button" data-site="childhood-memories">Childhood Memories</button>
-    <button type="button" data-site="moon-in-ink">Moon in Ink</button>
-  </div>
-  <div class="set" role="group" aria-label="Version">
-    <button type="button" data-version="v1">V1</button>
-    <button type="button" data-version="v2">V2</button>
-  </div>
+  <div class="set" id="sites" role="group" aria-label="Site"></div>
+  <div class="set" id="versions" role="group" aria-label="Version"></div>
   <p>Press V to flip. Each version keeps its place.</p>
   <a id="alone" href="../">Open this one by itself</a>
 </header>
 <main></main>
 <script>
-const PAGES = {
-  'childhood-memories-v1': ['Childhood Memories, V1', '../concept-e/'],
-  'childhood-memories-v2': ['Childhood Memories, V2', '../round-2/childhood-memories/'],
-  'moon-in-ink-v1': ['Moon in Ink, V1', '../concept-d/'],
-  'moon-in-ink-v2': ['Moon in Ink, V2', '../round-2/moon-in-ink/'],
+// One line per version, oldest first. The page opens on the newest version of the first site.
+const SITES = {
+  'childhood-memories': ['Childhood Memories', { v1: '../concept-e/', v2: '../round-2/childhood-memories/', v3: '../round-3/childhood-memories/' }],
+  'golden-dot': ['Golden Dot', { v1: '../concept-c/', v3: '../round-3/golden-dot/' }],
+  'moon-in-ink': ['Moon in Ink', { v1: '../concept-d/', v2: '../round-2/moon-in-ink/' }],
 };
-const start = location.hash.slice(1) in PAGES ? location.hash.slice(1) : 'childhood-memories-v2';
-let site = start.slice(0, -3), version = start.slice(-2);
+const versionsOf = (s) => Object.keys(SITES[s][1]);
+const newest = (s) => versionsOf(s).at(-1);
+let [, site, version] = location.hash.match(/^#(.+)-(v\d+)$/) || [];
+if (!SITES[site]?.[1][version]) { site = Object.keys(SITES)[0]; version = newest(site); }
+const seen = {}; // the version last looked at, per site
 const frames = {};
 
-function frame(key) {
+function frame(s, v) {
+  const key = `${s}-${v}`;
   if (!frames[key]) {
     const f = frames[key] = document.createElement('iframe');
-    [f.title, f.src] = PAGES[key];
+    f.title = `${SITES[s][0]}, ${v.toUpperCase()}`;
+    f.src = SITES[s][1][v];
     // Keys pressed inside a site should flip too.
     f.addEventListener('load', () => f.contentWindow.addEventListener('keydown', onKey));
     document.querySelector('main').append(f);
   }
   return frames[key];
 }
+const next = () => { const all = versionsOf(site); return all[(all.indexOf(version) + 1) % all.length]; };
+const buttons = (id, items, on) => {
+  document.getElementById(id).replaceChildren(...items.map(([value, label]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.value = value; b.textContent = label;
+    b.setAttribute('aria-pressed', value === on);
+    return b;
+  }));
+};
 function show() {
-  const key = `${site}-${version}`;
-  frame(key);
-  frame(`${site}-${version === 'v1' ? 'v2' : 'v1'}`); // load the other one now, so the flip is instant
-  for (const k in frames) frames[k].classList.toggle('on', k === key);
-  document.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', (b.dataset.site || b.dataset.version) === (b.dataset.site ? site : version)));
-  document.getElementById('alone').href = PAGES[key][1];
-  history.replaceState(null, '', `#${key}`);
+  seen[site] = version;
+  const on = frame(site, version);
+  frame(site, next()); // load the next one now, so the flip is instant
+  for (const k in frames) frames[k].classList.toggle('on', frames[k] === on);
+  buttons('sites', Object.entries(SITES).map(([k, [name]]) => [k, name]), site);
+  buttons('versions', versionsOf(site).map((v) => [v, v.toUpperCase()]), version);
+  document.getElementById('alone').href = SITES[site][1][version];
+  history.replaceState(null, '', `#${site}-${version}`);
 }
 function onKey(e) {
   if (e.key.toLowerCase() !== 'v' || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
-  version = version === 'v1' ? 'v2' : 'v1';
+  version = next();
   show();
 }
 document.querySelector('header').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
-  site = b.dataset.site || site;
-  version = b.dataset.version || version;
+  if (b.parentNode.id === 'sites') { site = b.value; version = seen[site] || newest(site); } else version = b.value;
   show();
+  document.querySelector(`button[value="${b.value}"]`).focus(); // the buttons were redrawn
 });
 addEventListener('keydown', onKey);
-show();
+
+// A version that isn't published yet gets no button.
+Promise.all(Object.keys(SITES).flatMap((s) => versionsOf(s).map((v) => fetch(SITES[s][1][v], { method: 'HEAD' })
+  .then((r) => { if (r.status === 404) delete SITES[s][1][v]; }, () => {}))))
+  .then(() => { if (!SITES[site][1][version]) version = newest(site); show(); });
 </script>
 </body>
 </html>
