@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Compare V1 and V2 | Kindred Moon</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:#16181d;color:#f3ead9;font:16px/1.3 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:8px 14px}
+a{color:inherit}
+.set{display:flex;gap:4px;padding:3px;border-radius:12px;background:#2a2d35}
+button{min-height:38px;padding:0 14px;border:0;border-radius:9px;background:none;color:inherit;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#f3ead9;color:#16181d;font-weight:600}
+:focus-visible{outline:2px solid #e9b95c;outline-offset:2px}
+header p{margin:0;opacity:.75;font-size:14px}
+header a{margin-left:auto;font-size:14px}
+main{position:relative;flex:1;min-height:0}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;visibility:hidden}
+iframe.on{visibility:visible}
+@media(max-width:760px){header p,header a{display:none}button{padding:0 11px;font-size:15px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="set" role="group" aria-label="Site">
+    <button type="button" data-site="childhood-memories">Childhood Memories</button>
+    <button type="button" data-site="moon-in-ink">Moon in Ink</button>
+  </div>
+  <div class="set" role="group" aria-label="Version">
+    <button type="button" data-version="v1">V1</button>
+    <button type="button" data-version="v2">V2</button>
+  </div>
+  <p>Press V to flip. Each version keeps its place.</p>
+  <a id="alone" href="../">Open this one by itself</a>
+</header>
+<main></main>
+<script>
+const PAGES = {
+  'childhood-memories-v1': ['Childhood Memories, V1', '../concept-e/'],
+  'childhood-memories-v2': ['Childhood Memories, V2', '../round-2/childhood-memories/'],
+  'moon-in-ink-v1': ['Moon in Ink, V1', '../concept-d/'],
+  'moon-in-ink-v2': ['Moon in Ink, V2', '../round-2/moon-in-ink/'],
+};
+const start = location.hash.slice(1) in PAGES ? location.hash.slice(1) : 'childhood-memories-v2';
+let site = start.slice(0, -3), version = start.slice(-2);
+const frames = {};
+
+function frame(key) {
+  if (!frames[key]) {
+    const f = frames[key] = document.createElement('iframe');
+    [f.title, f.src] = PAGES[key];
+    // Keys pressed inside a site should flip too.
+    f.addEventListener('load', () => f.contentWindow.addEventListener('keydown', onKey));
+    document.querySelector('main').append(f);
+  }
+  return frames[key];
+}
+function show() {
+  const key = `${site}-${version}`;
+  frame(key);
+  frame(`${site}-${version === 'v1' ? 'v2' : 'v1'}`); // load the other one now, so the flip is instant
+  for (const k in frames) frames[k].classList.toggle('on', k === key);
+  document.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', (b.dataset.site || b.dataset.version) === (b.dataset.site ? site : version)));
+  document.getElementById('alone').href = PAGES[key][1];
+  history.replaceState(null, '', `#${key}`);
+}
+function onKey(e) {
+  if (e.key.toLowerCase() !== 'v' || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  version = version === 'v1' ? 'v2' : 'v1';
+  show();
+}
+document.querySelector('header').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  site = b.dataset.site || site;
+  version = b.dataset.version || version;
+  show();
+});
+addEventListener('keydown', onKey);
+show();
+</script>
+</body>
+</html>
