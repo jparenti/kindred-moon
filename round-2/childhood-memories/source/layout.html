@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta name="theme-color" content="#14211a">
+<link rel="icon" href="{{root}}assets/img/mark.svg" type="image/svg+xml">
+<link rel="preload" href="{{root}}assets/fonts/corben-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{root}}assets/css/site.css">
+<script>
+/* Decide the light before first paint: ?lamp=on|off, then the visitor's own choice. Otherwise the home
+   page opens in the evening and lets the morning in as you scroll, and every other page is daylight. */
+(function (d) {
+  var ask = new URLSearchParams(location.search).get('lamp'), kept = null;
+  try { kept = sessionStorage.getItem('kindred-lamp'); } catch (e) {}
+  var chosen = ask || kept, on = chosen ? chosen === 'on' : '{{name}}' === 'index';
+  if (!chosen && '{{name}}' === 'index') d.dataset.arc = '';
+  d.classList.add('js');
+  d.classList.toggle('lamp', on);
+})(document.documentElement);
+</script>
+</head>
+<body class="page-{{name}}">
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <a class="brand" href="{{home}}" aria-label="Kindred Moon Counseling, home">
+    {{logo}}
+  </a>
+  <nav id="menu" aria-label="Main">
+    <a href="{{root}}who-i-help/"{{here:who-i-help}}>Who I help</a>
+    <a href="{{root}}about/"{{here:about}}>About</a>
+    <a href="{{root}}fees/"{{here:fees}}>Fees and questions</a>
+    <a class="button" href="{{root}}book/"{{here:book}}>Book a free call</a>
+  </nav>
+  <button class="switch" type="button" aria-pressed="false" data-lamp>
+    <span class="label" aria-hidden="true">Lamp</span><i aria-hidden="true"></i><span class="visually-hidden">Lamp: a darker, softer screen</span>
+  </button>
+  <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu"><span aria-hidden="true"></span><b class="visually-hidden">Menu</b></button>
+</header>
+<main id="main">
+{{body}}
+</main>
+<footer>
+  <div class="foot">
+    <p class="foot-note">Therapy with Francesca Parenti, AMFT, for teens 16 and up, women and families.</p>
+    <div>
+      <ul>
+        <li><a href="{{root}}who-i-help/">Who I help</a></li>
+        <li><a href="{{root}}about/">About Francesca</a></li>
+        <li><a href="{{root}}fees/">Fees and questions</a></li>
+        <li><a href="{{root}}book/">Book a free call</a></li>
+      </ul>
+    </div>
+    <address>
+      <p>5226 Main St, Suite D1<br>Spring Hill, TN 37174</p>
+      <p>Online anywhere in Tennessee</p>
+    </address>
+  </div>
+  <div class="sign" aria-hidden="true">{{logo}}</div>
+  <div class="legal">
+    <p>Francesca Parenti is an Associate Marriage and Family Therapist (AMFT), practicing under the supervision of {{supervisor}}, an approved AAMFT supervisor.</p>
+    <p><b>If you're in crisis,</b> please don't wait for a reply from this site. Call or text <a href="tel:988">988</a> any time, or call <a href="tel:911">911</a> in an emergency.</p>
+  </div>
+</footer>
+<script src="{{root}}assets/js/site.js" defer></script>
+</body>
+</html>

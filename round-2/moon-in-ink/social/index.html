@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Moon in Ink: carousel test</title>
+<style>
+@font-face { font-family: Newsreader; src: url(../fonts/newsreader-latin-opsz-normal.woff2); font-weight: 200 800; }
+@font-face { font-family: Newsreader; src: url(../fonts/newsreader-latin-opsz-italic.woff2); font-weight: 200 800; font-style: italic; }
+body { margin: 0; background: #cfc8ba; }
+main { display: flex; width: 6480px; }
+.s { position: relative; flex: none; width: 1080px; height: 1350px; overflow: hidden; color: #091321; }
+/* Every slide looks at the same 6480px strip, so a line that leaves one picture arrives in the next. */
+.a { position: absolute; max-width: none; margin-left: calc(var(--n) * -1080px); }
+p { position: absolute; z-index: 2; left: 84px; margin: 0; font: 400 104px/1.02 Newsreader; letter-spacing: -.024em; text-wrap: balance; }
+em { display: block; }
+.logo { position: absolute; left: 84px; bottom: 84px; width: 230px; }
+.night { background: #091321 url(../img/grain.png) 0 0 / 220px; color: #ede6d8; }
+.dust { background: #f2d4b4; }
+.cedar { background: #85522f; color: #f8f3eb; }
+.paper { background: #f8f3eb; }
+.gold { background: #e5c17c; }
+.stem { left: 1290px; top: -30px; width: 1500px; transform: rotate(78deg); }
+.big { left: 3120px; top: 150px; width: 1700px; }
+.bird { left: 4640px; top: 490px; width: 1040px; }
+</style>
+</head>
+<body>
+<main>
+<section class="s night" style="--n:0"><img class="a" style="left:294px;top:-36px;width:511px" src="../img/moon-1500.webp" alt=""><img class="a" style="left:0;top:-250px;width:1090px" src="../img/hand-right.svg" alt=""><p style="bottom:330px;width:900px">You don’t have to know <em>where to start.</em></p><img class="logo" src="../img/logo-stacked-light.svg" alt="Kindred Moon Counseling"></section>
+<section class="s dust" style="--n:1"><img class="a stem" src="../img/growing-ink.svg" alt=""><p style="top:84px;width:860px">Start with the thing you keep <em>almost saying.</em></p></section>
+<section class="s cedar" style="--n:2"><img class="a stem" src="../img/growing.svg" alt=""><p style="top:84px;width:900px">Or start with <em>“I don’t know.”</em> That counts.</p></section>
+<section class="s night" style="--n:3"><img class="a big" src="../img/moon-1500.webp" alt=""><p style="color:#091321;top:520px;left:250px;width:720px">We’ll go <em>at your pace.</em></p></section>
+<section class="s paper" style="--n:4"><svg class="a big" viewBox="0 0 100 100"><circle cx="50" cy="50" r="49.2" fill="#e5c17c"/></svg><img class="a bird" src="../img/bird-high-ink.svg" alt=""><p style="top:84px;left:auto;right:60px;width:640px">Some weeks move. <em>Some double back.</em></p></section>
+<section class="s gold" style="--n:5"><img class="a bird" src="../img/bird-high-ink.svg" alt=""><p style="top:84px;width:800px">There’s room <em>for you here.</em></p><img class="logo" style="width:300px;left:auto;right:84px" src="../img/logo-stacked-dark.svg" alt="Kindred Moon Counseling"></section>
+</main>
+</body>
+</html>
