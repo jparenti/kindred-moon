@@ -23,13 +23,7 @@ Replace the file and keep its shape.
 | Houses on the drive | `assets/img/d_street.webp` | A strip that repeats sideways, clear above the roofs |
 | Small scenes | `assets/img/small/` | `bg-*.webp` are 960 x 660, the rest are cut-outs |
 
-Midjourney pictures come out softer and more colorful than the rest of the page. `source/lithograph.py` gives them the print look: flat shapes, crisp edges, the muted palette and stippled shading.
-
-```
-python3 round-3/golden-dot/source/lithograph.py picture.png out.png
-```
-
-The Midjourney prompts use three style references from `source/`: `style-porch.jpg` and `style-truck.jpg` for people, and `style-reference.jpg` for landscape.
+The Midjourney style test uses the `source/style-*.jpg` pictures as style references: `painted`, `grain` and `flat-clothes`. The ones that don't get picked can go.
 
 ## Fonts
 
