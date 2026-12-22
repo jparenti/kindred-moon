@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book a free 15-minute call | Kindred Moon Counseling</title>
+<meta name="description" content="Ask for a free 15-minute call with Francesca Parenti, AMFT. Two things to fill in, and the rest is up to you.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Book a free 15-minute call | Kindred Moon Counseling">
+<meta property="og:description" content="Ask for a free 15-minute call with Francesca Parenti, AMFT. Two things to fill in, and the rest is up to you.">
+<meta name="theme-color" content="#14211a">
+<link rel="icon" href="../assets/img/mark.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/corben-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>
+/* Decide the light before first paint: ?lamp=on|off, then the visitor's own choice. Otherwise the home
+   page opens in the evening and lets the morning in as you scroll, and every other page is daylight. */
+(function (d) {
+  var ask = new URLSearchParams(location.search).get('lamp'), kept = null;
+  try { kept = sessionStorage.getItem('kindred-lamp'); } catch (e) {}
+  var chosen = ask || kept, on = chosen ? chosen === 'on' : 'book' === 'index';
+  if (!chosen && 'book' === 'index') d.dataset.arc = '';
+  d.classList.add('js');
+  d.classList.toggle('lamp', on);
+})(document.documentElement);
+</script>
+</head>
+<body class="page-book">
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <a class="brand" href="../" aria-label="Kindred Moon Counseling, home">
+    <span class="logo">Kindred Moon<i></i></span>
+  </a>
+  <nav id="menu" aria-label="Main">
+    <a href="../who-i-help/">Who I help</a>
+    <a href="../about/">About</a>
+    <a href="../fees/">Fees and questions</a>
+    <a class="button" href="../book/" aria-current="page">Book a free call</a>
+  </nav>
+  <button class="switch" type="button" aria-pressed="false" data-lamp>
+    <span class="label" aria-hidden="true">Lamp</span><i aria-hidden="true"></i><span class="visually-hidden">Lamp: a darker, softer screen</span>
+  </button>
+  <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu"><span aria-hidden="true"></span><b class="visually-hidden">Menu</b></button>
+</header>
+<main id="main">
+<section class="book">
+  <div class="book-side">
+    <div class="pair">
+      <img src="../assets/img/window-day.webp" alt="Morning hills and a small house through a car window, with three nesting dolls on the ledge and a pale moon." fetchpriority="high">
+      <img class="by-lamp" src="../assets/img/window-night.webp" alt="">
+    </div>
+  </div>
+  <div class="book-main">
+    <h1>Book a free call</h1>
+    <p class="lead">I only need your name and email. I’ll write back within two business days to find a time for our 15 minutes.</p>
+    <form id="book-form" novalidate>
+      <div class="field">
+        <label for="name">Your name</label>
+        <input id="name" name="name" autocomplete="name" required aria-describedby="name-error">
+        <p class="error" id="name-error"></p>
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-error">
+        <p class="error" id="email-error"></p>
+      </div>
+      <fieldset class="chips">
+        <legend>Who is it for?</legend>
+        <div>
+          <label><input type="radio" name="who" value="me" checked><span>Me</span></label>
+          <label><input type="radio" name="who" value="teen"><span>My teen</span></label>
+          <label><input type="radio" name="who" value="family"><span>My family</span></label>
+          <label><input type="radio" name="who" value="unsure"><span>Not sure yet</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="chips">
+        <legend>Where would you like to meet?</legend>
+        <div>
+          <label><input type="radio" name="where" value="either" checked><span>Either is fine</span></label>
+          <label><input type="radio" name="where" value="office"><span>Spring Hill</span></label>
+          <label><input type="radio" name="where" value="online"><span>Online</span></label>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label for="note">Anything you’d like me to know? <span class="hint">Optional</span></label>
+        <textarea id="note" name="note" rows="4"></textarea>
+      </div>
+      <button class="button" type="submit">Ask for a call</button>
+      <p class="fine">Share only what you’re comfortable putting in writing. I don’t watch this inbox around the clock, so if you’re in crisis, call or text <a href="tel:988">988</a>.</p>
+    </form>
+    <div class="sent" id="sent" tabindex="-1" hidden>
+      <h2>Thank you. That was the hard part.</h2>
+      <p>On the live site, your note would now be on its way to Francesca and she’d write back within two business days.</p>
+      <p>This is a design preview, so nothing was sent.</p>
+    </div>
+  </div>
+</section>
+</main>
+<footer>
+  <div class="foot">
+    <p class="foot-note">Therapy with Francesca Parenti, AMFT, for teens 16 and up, women and families.</p>
+    <div>
+      <ul>
+        <li><a href="../who-i-help/">Who I help</a></li>
+        <li><a href="../about/">About Francesca</a></li>
+        <li><a href="../fees/">Fees and questions</a></li>
+        <li><a href="../book/">Book a free call</a></li>
+      </ul>
+    </div>
+    <address>
+      <p>5226 Main St, Suite D1<br>Spring Hill, TN 37174</p>
+      <p>Online anywhere in Tennessee</p>
+    </address>
+  </div>
+  <div class="sign" aria-hidden="true"><span class="logo">Kindred Moon<i></i></span></div>
+  <div class="legal">
+    <p>Francesca Parenti is an Associate Marriage and Family Therapist (AMFT), practicing under the supervision of Tara Forrest Greene, an approved AAMFT supervisor.</p>
+    <p><b>If you're in crisis,</b> please don't wait for a reply from this site. Call or text <a href="tel:988">988</a> any time, or call <a href="tel:911">911</a> in an emergency.</p>
+  </div>
+</footer>
+<script src="../assets/js/site.js" defer></script>
+</body>
+</html>
