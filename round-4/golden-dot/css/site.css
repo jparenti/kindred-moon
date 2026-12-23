@@ -447,5 +447,16 @@ textarea { resize: vertical; min-height: 128px; }
 }
 
 /* ---------- Midjourney ----------
-   Deep rose dusk, with a new picture at the top of the page. source/combine.py makes it. */
-:root[data-look="midjourney"] { --still-night: url("../assets/img/midjourney/still-night.webp"); }
+   Deep rose dusk, with Midjourney's farmhouse at the top of the page. source/midjourney.py prepares the picture. */
+:root[data-look="midjourney"] { --open-x: .85; --still-night: url("../assets/img/midjourney/still-night.webp"); }
+:root[data-look="midjourney"] .hero .sky { --land: (100% - 545 * var(--open)); }      /* its hills are lower, so the rose sits lower too */
+@media (min-width: 1001px) { :root[data-look="midjourney"] .slot-hero { left: 79%; top: clamp(140px, 27.5svh, 300px); } }      /* clear of the tall pines */
+@media (max-width: 1000px) {
+  :root[data-look="midjourney"] { --open: max(100vw / 2944, .047svh); }      /* a little smaller, so the whole house fits on a phone */
+  :root[data-look="midjourney"] .hero { --open-x: .93; height: calc(clamp(116px, 17svh, 190px) + 3.03 * var(--h1) + 150px + 900 * var(--open)); }      /* and lower, so the words sit on open sky */
+  :root[data-look="midjourney"] .slot-hero { top: clamp(140px, 25svh, 290px); }
+}
+@media (max-width: 680px) {
+  :root[data-look="midjourney"] .hero { height: 113svh; }
+  :root[data-look="midjourney"] .slot-hero { top: 54svh; }
+}

@@ -93,7 +93,7 @@
   /* ---------- the theme ---------- */
   /* Midjourney is Deep rose dusk with new pictures. PAINTED names the ones that are there so far, in
      assets/img/midjourney/. Everything else in that theme still comes from Deep rose dusk. */
-  const PAINTED = ['o_trees', 'o_front'];
+  const PAINTED = ['o_land'];
   const look = () => { const l = document.documentElement.dataset.look; return l === 'pine' || l === 'midjourney' ? l : 'dusk'; };
   const base = l => (l === 'pine' ? 'pine' : 'dusk');
   const art = (name, l = look()) => 'assets/img/' + (l === 'midjourney' && PAINTED.includes(name) ? 'midjourney/' : l === 'pine' ? '' : 'dusk/') + name + '.webp';      // the pictures that differ between the themes
@@ -251,16 +251,16 @@
   /* ---------- the opening: one picture (2944 x 1648) in three layers ---------- */
   const OPEN = { w: 2944, h: 1648, res: .82 };
   const narrow = matchMedia('(max-width: 1000px)');
-  const openScale = w => Math.max(w / OPEN.w, .0006 * innerHeight);        // --open in site.css is the same number
-  const openFocus = () => (narrow.matches ? .9 : .6);      // and this is --open-x
+  const openScale = (w, l) => Math.max(w / OPEN.w, (l === 'midjourney' && narrow.matches ? .00047 : .0006) * innerHeight);        // --open in site.css is the same number
+  const openFocus = l => (l === 'midjourney' ? (narrow.matches ? .93 : .85) : narrow.matches ? .9 : .6);      // and this is --open-x
   const opening = l => ([name, x0, y0, lag]) => ({
     src: art('o_' + name, l), color: true,
     place(w, h, st) {
-      const s = openScale(w);
-      return [(w - OPEN.w * s) * openFocus() + x0 * s, h - OPEN.h * s + y0 * s + (st.scroll || 0) * lag, s / OPEN.res];
+      const s = openScale(w, l);
+      return [(w - OPEN.w * s) * openFocus(l) + x0 * s, h - OPEN.h * s + y0 * s + (st.scroll || 0) * lag, s / OPEN.res];
     }
   });
-  const PIECES = l => [['far', 0, 856, .11], ['trees', 920, l === 'midjourney' ? 640 : 696, .035], ['front', 0, 1000, 0]];      // Midjourney's pines are cut a little higher, so their tips are whole
+  const PIECES = l => (l === 'midjourney' ? [['land', 0, 396, 0]] : [['far', 0, 856, .11], ['trees', 920, 696, .035], ['front', 0, 1000, 0]]);      // Midjourney's picture stays in one piece, only its sky is cut away
   const heroLayers = (l = look()) => PIECES(l).map(opening(l));
 
   /* ---------- the hills from the brand illustration (2632 x 1475 art pixels) ---------- */
