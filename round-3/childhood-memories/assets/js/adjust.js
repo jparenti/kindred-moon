@@ -1,0 +1,266 @@
+/* The Adjust panel: try type sizes, spacing, fonts, colors and a tint on the real pages.
+   It is only a tool for the design round, and the same one Golden Dot has. To remove it, delete its <script>
+   line in source/layout.html and this file, and build. Nothing else depends on it.
+
+   Every control writes a CSS variable from the top of assets/css/site.css onto <html>, so a setting that is
+   picked here can be copied into that file as the new default. Changes are kept in this browser. */
+(function () {
+  'use strict';
+  const root = document.documentElement, KEY = 'childhood-memories-adjust';
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), round = (v, n) => +v.toFixed(n);
+
+  /* ---------- what can be changed ---------- */
+  /* name, where it is used, size on a 1440 px wide screen and on a phone (they set its place on the type scale) */
+  const STYLES = {
+    h1: ['H1', 'The headline that opens each page, and “Morning. The moon’s still up.”', 91.1, 40.7],
+    h2: ['H2', 'Section titles', 60.75, 36],
+    big: ['Large text', 'The statement, and a little smaller, the lines in the car window', 60.75, 30],
+    h3: ['H3', 'Kindred, Moon, the three steps, and each topic on Who I help', 40.5, 28],
+    h4: ['H4', 'Titles in the shelf boxes, lists and questions', 27, 21],
+    lead: ['Intro text', 'The lines under each page’s headline', 19, 17.5],
+    body: ['Body', 'Paragraphs', 18, 18],
+    small: ['Small text', 'The lines in the shelf boxes, and the legal notes', 16, 16],
+    menu: ['Menu', 'The links and the lamp switch at the top', 17, 17],
+    label: ['Labels', 'Buttons, links and form labels', 17, 17]
+  };
+  const SCALES = ['h1', 'h2', 'big', 'h3', 'h4', 'lead'];      // these grow and shrink with the scale; the rest follow the body size
+  const PLAIN = ['lead', 'body', 'small', 'menu', 'label'];    // set in Geist
+  const CASED = ['menu', 'label'];
+  const RATIO = 1.5, BODY = 18;
+  const COLORS = [
+    ['--cta', 'Main button'], ['--cta-text', 'Main button text'], ['--cta-2', 'Button on light'], ['--cta-2-text', 'Its text'],
+    ['--night', 'Header and footer'], ['--pine', 'Dark green'], ['--day-paper', 'Light sections'], ['--day-shelf', 'Shelf section'], ['--day-clay', 'Chairs section'],
+    ['--day-ink', 'Dark text'], ['--milk', 'Light text'], ['--lamp-paper', 'Sections, lamp on'], ['--butter', 'Lamp switch']
+  ];
+  const FONTS = {
+    'Season Mix': '"Season Mix", "Season Mix-TRIAL", "Season stand-in", Georgia, serif',
+    'Hedvig Letters Serif': '"Season stand-in", Georgia, serif',
+    'Geist': '"Geist", system-ui, sans-serif'
+  };
+  const BLENDS = { 'Soft wash': 'soft-light', 'Color': 'color', 'Darken': 'multiply', 'Lighten': 'screen', 'Flat': 'normal' };
+
+  const css = getComputedStyle(root), read = n => css.getPropertyValue(n).trim();
+  const probe = document.createElement('i'); probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none'; probe.setAttribute('aria-hidden', 'true');
+  const asHex = value => { probe.style.color = ''; probe.style.color = value; const m = getComputedStyle(probe).color.match(/[\d.]+/g) || [0, 0, 0]; return '#' + m.slice(0, 3).map(v => Math.round(+v).toString(16).padStart(2, '0')).join(''); };
+  document.body.appendChild(probe);
+
+  /* ---------- the settings: only what differs from the site is stored ---------- */
+  let set = {};
+  try { set = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* private window, or storage is off */ }
+  const get = (k, d) => (k in set ? set[k] : d);
+  const written = new Set();
+  const write = (n, v) => { if (v === undefined || v === null) root.style.removeProperty(n); else { root.style.setProperty(n, v); written.add(n); } };
+  const ratio = () => get('ratio', RATIO), body = () => get('body', BODY);
+  const place = (px, k) => (SCALES.includes(k) ? Math.log(px / BODY) / Math.log(RATIO) : 0);      // how many steps above the body size
+
+  function apply(quiet) {
+    written.forEach(n => root.style.removeProperty(n)); written.clear();
+    Object.keys(STYLES).forEach(k => {
+      const [, , desk, phone] = STYLES[k], own = get(k + '.size', 1), grow = ratio() / RATIO, b = body() / BODY;
+      const big = own * b * Math.pow(grow, place(desk, k)), small = own * b * Math.pow(grow, place(phone, k));
+      if (Math.abs(big - 1) > .0005) write(`--${k}-k`, round(big, 4));
+      if (Math.abs(small - 1) > .0005) write(`--${k}-s`, round(small, 4));
+      write(`--${k}-f`, set[k + '.font'] && (FONTS[set[k + '.font']] || `"${set[k + '.font'].replace(/"/g, '')}", ${PLAIN.includes(k) ? '"Geist", sans-serif' : '"Season stand-in", serif'}`));
+      write(`--${k}-w`, set[k + '.weight']); write(`--${k}-lh`, set[k + '.line']);
+      write(`--${k}-ls`, k + '.track' in set ? set[k + '.track'] + 'em' : null);
+    });
+    CASED.forEach(k => write(`--${k}-case`, set[k + '.case']));
+    COLORS.forEach(([n]) => write(n, set[n]));
+    write('--tint', set.tint); write('--tint-a', set['tint.a']); write('--tint-mode', set['tint.mode']); write('--tint-drive', set['tint.drive']);
+    if (!quiet) try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (e) { /* fine without it */ }
+  }
+  const change = (k, v, standard) => { if (v === standard || v === undefined || v === '') delete set[k]; else set[k] = v; apply(); draw(); };
+
+  /* what a style looks like now, in this window */
+  const size = k => { probe.style.fontSize = `var(--${k})`; return parseFloat(getComputedStyle(probe).fontSize); };
+  const standard = {};      // the values in site.css
+  const learn = () => { const keep = set; set = {}; apply(true); Object.keys(STYLES).forEach(k => { standard[k] = { weight: +read(`--${k}-w`), line: +read(`--${k}-lh`), track: parseFloat(read(`--${k}-ls`)) || 0, font: PLAIN.includes(k) ? 'Geist' : 'Season Mix' }; }); COLORS.forEach(([n]) => { standard[n] = asHex(`var(${n})`); }); standard.tint = asHex('var(--tint)'); set = keep; apply(true); };
+  const hasFont = name => { const x = document.createElement('canvas').getContext('2d'), t = 'Kindred Moon 0123 wgy'; const w = f => { x.font = `72px ${f}`; return x.measureText(t).width; }; return ['monospace', 'serif'].some(f => Math.abs(w(`"${name}", ${f}`) - w(f)) > .5); };
+
+  /* ---------- the panel ---------- */
+  const host = document.createElement('div'); host.style.cssText = 'position:fixed;z-index:60;inset:auto;'; document.body.appendChild(host);
+  const ui = host.attachShadow({ mode: 'open' });
+  ui.innerHTML = `<style>
+    :host { all: initial; }
+    * { box-sizing: border-box; font-family: "Geist", system-ui, sans-serif; }
+    [hidden] { display: none !important; }
+    .open { position: fixed; left: 20px; bottom: 20px; min-height: 46px; padding: 0 20px 0 16px; border: 0; border-radius: 99px; background: #1b211d; color: #f5f3ee; font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 10px; cursor: pointer; box-shadow: 0 2px 14px rgb(0 0 0 / .28), 0 0 0 1px rgb(255 255 255 / .14); }
+    .open svg { width: 18px; height: 18px; stroke: #e5c17c; fill: none; stroke-width: 1.8; stroke-linecap: round; }
+    .panel { position: fixed; top: 16px; bottom: 16px; right: 16px; width: 336px; display: flex; flex-direction: column; background: #1b211d; color: #f1eee6; border-radius: 14px; box-shadow: 0 10px 44px rgb(0 0 0 / .38), 0 0 0 1px rgb(255 255 255 / .12); font-size: 13.5px; line-height: 1.4; overflow: hidden; }
+    .panel.left { right: auto; left: 16px; }
+    header, footer { display: flex; align-items: center; gap: 8px; padding: 12px 14px 12px 18px; }
+    header { border-bottom: 1px solid rgb(255 255 255 / .1); }
+    header b { font-size: 15px; font-weight: 600; margin-right: auto; }
+    footer { border-top: 1px solid rgb(255 255 255 / .1); padding: 12px 14px; }
+    .scroll { overflow: auto; flex: 1; padding: 4px 18px 22px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #56605a transparent; }
+    button { font-size: 13px; font-weight: 500; color: inherit; background: rgb(255 255 255 / .09); border: 0; border-radius: 8px; min-height: 34px; padding: 0 12px; cursor: pointer; }
+    button:hover { background: rgb(255 255 255 / .17); }
+    button.main { background: #e5c17c; color: #1c1c1a; flex: 1; }
+    button.main:hover { background: #f0d195; }
+    button.icon { width: 34px; padding: 0; font-size: 17px; line-height: 1; }
+    :focus-visible { outline: 2px solid #e5c17c; outline-offset: 2px; }
+    h3 { font-size: 13.5px; font-weight: 600; margin: 22px 0 10px; }
+    p { margin: 0 0 10px; color: #b9bfb8; }
+    .row { display: grid; grid-template-columns: 92px 1fr 62px; align-items: center; gap: 10px; min-height: 36px; }
+    .row.wide { grid-template-columns: 92px 1fr; }
+    .row label, .row > span { color: #d9dbd4; }
+    input[type=range] { width: 100%; margin: 0; accent-color: #e5c17c; height: 24px; cursor: pointer; }
+    input[type=number], input[type=text], select, textarea { width: 100%; min-height: 32px; border-radius: 7px; border: 1px solid rgb(255 255 255 / .18); background: #111613; color: #f5f3ee; font-size: 13.5px; padding: 4px 8px; }
+    input[type=number] { appearance: textfield; -moz-appearance: textfield; text-align: right; font-variant-numeric: tabular-nums; }
+    input::-webkit-inner-spin-button { display: none; }
+    .styles { display: grid; gap: 2px; margin: 0 -8px; }
+    .styles button { display: grid; grid-template-columns: 1fr auto 58px; gap: 10px; align-items: center; text-align: left; background: none; border-radius: 8px; padding: 0 8px; min-height: 34px; font-variant-numeric: tabular-nums; }
+    .styles button:hover { background: rgb(255 255 255 / .07); }
+    .styles button[aria-pressed=true] { background: rgb(229 193 124 / .18); box-shadow: inset 0 0 0 1px rgb(229 193 124 / .55); }
+    .styles i { font-style: normal; font-weight: 400; color: #a9b0a8; }
+    .styles i:last-child { text-align: right; color: #f1eee6; }
+    .one { margin-top: 10px; padding: 12px 12px 8px; border-radius: 10px; background: rgb(255 255 255 / .05); }
+    .one > div:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .one b { font-weight: 600; }
+    .one .row { grid-template-columns: 80px 1fr 58px; }
+    .one .row.wide { grid-template-columns: 80px 1fr; }
+    .link { min-height: 28px; padding: 0 6px; background: none; color: #e5c17c; }
+    .note { margin: 8px 0 4px; font-size: 12.5px; }
+    .swatches { display: grid; grid-template-columns: 1fr; }
+    .sw { display: grid; grid-template-columns: 34px 1fr 86px; gap: 10px; align-items: center; min-height: 40px; }
+    input[type=color] { width: 34px; height: 30px; padding: 0; border: 0; border-radius: 7px; background: none; cursor: pointer; }
+    input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type=color]::-webkit-color-swatch { border: 1px solid rgb(255 255 255 / .3); border-radius: 7px; }
+    .out { padding: 0 14px 12px; }
+    .out textarea { height: 96px; resize: none; font-size: 12px; }
+    @media (max-width: 680px) { .panel, .panel.left { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: min(56vh, 480px); } .side { display: none; } .open { left: 14px; bottom: 14px; } }
+  </style>
+  <button class="open" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7M15 6h2M3 14h2M10 14h7"/><circle cx="12.5" cy="6" r="2.3"/><circle cx="7.5" cy="14" r="2.3"/></svg>Adjust</button>
+  <div class="panel" role="dialog" aria-label="Adjust type and color" hidden>
+    <header><b>Adjust</b><button type="button" class="peek" title="Hold to see the page without your changes">Hold to compare</button><button type="button" class="icon side" aria-label="Move the panel to the other side" title="Move to the other side">⇄</button><button type="button" class="icon close" aria-label="Close the panel">×</button></header>
+    <div class="scroll"></div>
+    <div class="out" hidden><p class="said"></p><textarea readonly aria-label="Your settings"></textarea></div>
+    <footer><button type="button" class="main copy">Copy my settings</button><button type="button" class="reset">Reset all</button></footer>
+  </div>`;
+  const $ = s => ui.querySelector(s), panel = $('.panel'), box = $('.scroll'), out = $('.out');
+  const el = (html, parent) => { const t = document.createElement('template'); t.innerHTML = html.trim(); const n = t.content.firstChild; parent.appendChild(n); return n; };
+
+  let picked = 'h1', refresh = [], ids = 0;
+  const draw = () => refresh.forEach(f => f());
+  /* a slider with a number next to it. at() gives the value now, to(v) sets it */
+  function slider(parent, name, min, max, step, unit, at, to) {
+    const id = 'c' + ids++, places = (String(step).split('.')[1] || '').length;
+    const r = el(`<div class="row"><label for="${id}">${name}</label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}"><input type="number" step="${step}" aria-label="${name}${unit ? ' in ' + unit : ''}"></div>`, parent);
+    const [bar, num] = r.querySelectorAll('input');
+    bar.addEventListener('input', () => to(+bar.value));
+    num.addEventListener('change', () => { if (num.value !== '' && isFinite(num.value)) to(clamp(+num.value, min * .5 - Math.abs(min) * .5, max * 2)); draw(); });
+    const show = () => { const v = at(); bar.value = v; if (ui.activeElement !== num) num.value = v.toFixed(places); };
+    refresh.push(show); return r;
+  }
+  function choice(parent, name, options, at, to) {
+    const id = 'c' + ids++, r = el(`<div class="row wide"><label for="${id}">${name}</label><select id="${id}">${options.map(o => `<option>${o}</option>`).join('')}</select></div>`, parent), s = r.querySelector('select');
+    s.addEventListener('change', () => to(s.value)); refresh.push(() => { s.value = at(); }); return r;
+  }
+  function color(parent, name, at, to) {
+    const r = el(`<div class="sw"><input type="color" aria-label="${name}"><span>${name}</span><input type="text" spellcheck="false" maxlength="7" aria-label="${name}, as a hex code"></div>`, parent), [well, text] = r.querySelectorAll('input');
+    well.addEventListener('input', () => to(well.value));
+    text.addEventListener('change', () => { const v = text.value.trim().replace(/^#?/, '#').toLowerCase(); if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(v)) to(asHex(v)); draw(); });
+    refresh.push(() => { const v = at(); well.value = v; if (ui.activeElement !== text) text.value = v; });
+  }
+
+  /* type */
+  el('<h3>Type scale</h3>', box);
+  slider(box, 'Body size', 14, 24, .5, 'pixels', body, v => change('body', v, BODY));
+  slider(box, 'Ratio', 1.1, 1.65, .005, '', ratio, v => change('ratio', v, RATIO));
+  slider(box, 'H1 to H2', .8, 2.4, .01, 'times', () => size('h1') / size('h2'), v => change('h1.size', round(get('h1.size', 1) * v * size('h2') / size('h1'), 4), 1));
+  el('<p class="note">Ratio makes every headline bigger or smaller together. H1 to H2 only moves the H1.</p>', box);
+  el('<h3>Text styles</h3>', box);
+  const list = el('<div class="styles"></div>', box);
+  Object.entries(STYLES).forEach(([k, [name]], n, all) => {
+    const b = el(`<button type="button">${name}<i></i><i></i></button>`, list), [rel, px] = b.querySelectorAll('i'), next = all[n + 1];
+    b.addEventListener('click', () => { picked = k; flash(k); build(); draw(); });
+    refresh.push(() => { const s = size(k); px.textContent = round(s, 1) + ' px'; rel.textContent = next ? `${(s / size(next[0])).toFixed(2)}× ${next[1][0]}` : ''; b.setAttribute('aria-pressed', picked === k); });
+  });
+  const one = el('<div class="one"></div>', box), fixed = refresh.length;
+  const season = hasFont('Season Mix-TRIAL') || hasFont('Season Mix');
+  let after = [];
+  function build() {
+    refresh = refresh.slice(0, fixed); one.innerHTML = '';
+    const k = picked, s = standard[k], custom = () => get(k + '.font', s.font);
+    const head = el(`<div><span><b>${STYLES[k][0]}</b></span><button type="button" class="link">Reset</button></div>`, one);
+    head.querySelector('button').addEventListener('click', () => { Object.keys(set).forEach(n => { if (n.startsWith(k + '.')) delete set[n]; }); apply(); build(); draw(); });
+    el(`<p>${STYLES[k][1]}</p>`, one);
+    slider(one, 'Size', 8, k === 'h1' ? 220 : k === 'h2' || k === 'big' ? 160 : 90, .5, 'pixels', () => size(k), v => change(k + '.size', round(get(k + '.size', 1) * v / size(k), 4), 1));
+    choice(one, 'Font', [...Object.keys(FONTS), 'Another font'], () => (custom() in FONTS ? custom() : 'Another font'), v => { if (v === 'Another font') { typed.hidden = false; typed.querySelector('input').focus(); } else { change(k + '.font', v, s.font); } });
+    const typed = el('<div class="row wide"><span></span><input type="text" placeholder="Name of an installed font" aria-label="Name of a font on this computer"></div>', one), t = typed.querySelector('input');
+    t.addEventListener('change', () => change(k + '.font', t.value.trim(), s.font));
+    refresh.push(() => { const own = !(custom() in FONTS); if (own || ui.activeElement !== t) { typed.hidden = !own; if (own && ui.activeElement !== t) t.value = custom(); } });
+    slider(one, 'Weight', 100, 900, 10, '', () => +get(k + '.weight', s.weight), v => change(k + '.weight', v, s.weight));
+    slider(one, 'Line height', .8, 2, .01, '', () => +get(k + '.line', s.line), v => change(k + '.line', v, s.line));
+    slider(one, 'Tracking', -.08, .3, .002, 'em', () => +get(k + '.track', s.track), v => change(k + '.track', v, s.track));
+    if (CASED.includes(k)) choice(one, 'Case', ['As written', 'ALL CAPS'], () => (get(k + '.case', 'none') === 'none' ? 'As written' : 'ALL CAPS'), v => change(k + '.case', v === 'As written' ? 'none' : 'uppercase', 'none'));
+    const note = el('<p class="note"></p>', one);
+    refresh.push(() => {
+      const f = custom();
+      note.textContent = f === 'Season Mix' && !season ? 'Season Mix isn’t showing in this browser, so this is Hedvig Letters Serif, which only has one weight. Chrome shows fonts that are installed on your computer. Safari doesn’t.' : f === 'Hedvig Letters Serif' ? 'Hedvig Letters Serif only has one weight.' : !(f in FONTS) && !hasFont(f) ? `“${f}” isn’t showing in this browser. Check the name, and use Chrome.` : '';
+      note.hidden = !note.textContent;
+    });
+    refresh.push(...after);
+  }
+  /* outline the words that use a style for a moment */
+  const USES = {
+    h1: ':is(.hero, .opening, .hello) h1, .closing h2', h2: 'section:not(.closing) > h2, :is(.case-head, .chairs, .meet-text, .ways, .things, .file, .elsewhere) h2, .book h1', big: '.say, .beats p',
+    h3: ':is(.name-parts, .visit) h3, .topic h2, .sent h2', h4: '.bay h3, :is(.facts, .ways) dt, .drawer summary, .things strong', lead: '.hero-text > p, .lead',
+    body: 'main p:not(.hero-text > p, .lead, .say, .beats p, .bay p, .fine, .error), dd', small: '.bay p, .legal, .fine', menu: '.bar nav a:not(.button), .switch, .index a', label: '.button, .more, .topic h3, .field label, .chips legend'
+  };
+  const flash = k => { if (!panel.hidden) document.querySelectorAll(USES[k]).forEach(e => e.animate([{ outline: '2px solid #e5a04c', outlineOffset: '6px' }, { outline: '2px solid #e5a04c', outlineOffset: '6px', offset: .7 }, { outline: '2px solid transparent', outlineOffset: '6px' }], 1100)); };
+
+  learn(); build();
+  const from = refresh.length;
+  el('<h3>Colors</h3>', box);
+  const lamp = el('<button type="button"></button>', box);      // the panel can cover the switch at the top of the page
+  lamp.addEventListener('click', () => { document.querySelector('[data-lamp]').click(); draw(); });
+  refresh.push(() => { lamp.textContent = root.classList.contains('lamp') ? 'Turn the lamp off' : 'Turn the lamp on'; });
+  new MutationObserver(() => { if (!panel.hidden) draw(); }).observe(root, { attributeFilter: ['class'] });
+  const sw = el('<div class="swatches"></div>', box);
+  COLORS.forEach(([n, name]) => color(sw, name, () => get(n, standard[n]), v => change(n, v, standard[n])));
+
+  el('<h3>Tint on the big pictures</h3>', box);
+  color(box, 'Tint color', () => get('tint', standard.tint), v => { if (!get('tint.a', 0)) set['tint.a'] = .4; change('tint', v, standard.tint); });
+  slider(box, 'Strength', 0, 1, .01, '', () => +get('tint.a', 0), v => change('tint.a', v, 0));
+  choice(box, 'Style', Object.keys(BLENDS), () => Object.keys(BLENDS).find(b => BLENDS[b] === get('tint.mode', 'soft-light')), v => change('tint.mode', BLENDS[v], 'soft-light'));
+  choice(box, 'Where', ['Room and drive', 'Room only'], () => (get('tint.drive', 1) ? 'Room and drive' : 'Room only'), v => change('tint.drive', v === 'Room only' ? 0 : 1, 1));
+
+  after = refresh.slice(from);      // these stay when another text style is picked
+
+  /* ---------- buttons ---------- */
+  const show = on => { panel.hidden = !on; $('.open').hidden = on; if (on) { draw(); $('.close').focus({ preventScroll: true }); } else { out.hidden = true; $('.open').focus({ preventScroll: true }); } };
+  $('.open').addEventListener('click', () => show(true));
+  $('.close').addEventListener('click', () => show(false));
+  $('.side').addEventListener('click', () => panel.classList.toggle('left'));
+  ui.addEventListener('keydown', e => { if (e.key === 'Escape') show(false); e.stopPropagation(); });
+  const peek = $('.peek'); let kept = null;
+  const hide = () => { if (!kept) { kept = set; set = {}; apply(true); } }, back = () => { if (kept) { set = kept; kept = null; apply(true); draw(); } };
+  peek.addEventListener('pointerdown', e => { peek.setPointerCapture(e.pointerId); hide(); });
+  ['pointerup', 'pointercancel', 'blur'].forEach(n => peek.addEventListener(n, back));
+  peek.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); hide(); } }); peek.addEventListener('keyup', back);
+
+  let sure = 0;
+  $('.reset').addEventListener('click', e => {
+    if (!sure) { e.target.textContent = 'Sure?'; sure = setTimeout(() => { e.target.textContent = 'Reset all'; sure = 0; }, 2600); return; }
+    clearTimeout(sure); sure = 0; e.target.textContent = 'Reset all'; set = {}; apply(); build(); draw(); out.hidden = true;
+  });
+  /* readable first, then the exact values on the last line */
+  const words = () => {
+    const L = [`Childhood Memories settings, picked in a ${innerWidth} px wide window`];
+    if ('body' in set || 'ratio' in set) L.push(`Type scale: body ${body()} px, ratio ${ratio()}`);
+    Object.keys(STYLES).forEach(k => { const own = Object.keys(set).filter(n => n.startsWith(k + '.')); if (own.length || 'ratio' in set || 'body' in set) L.push(`${STYLES[k][0]}: ${round(size(k), 1)} px` + own.filter(n => !n.endsWith('.size')).map(n => `, ${{ font: 'font', weight: 'weight', line: 'line height', track: 'tracking', case: 'case' }[n.split('.')[1]]} ${set[n]}${n.endsWith('.track') ? 'em' : ''}`).join('')); });
+    COLORS.forEach(([n, name]) => { if (n in set) L.push(`${name}: ${set[n]}`); });
+    if (get('tint.a', 0)) L.push(`Tint: ${get('tint', standard.tint)}, strength ${set['tint.a']}, ${get('tint.mode', 'soft-light')}, ${get('tint.drive', 1) ? 'room and drive' : 'room only'}`);
+    if (L.length === 1) L.push('Nothing has been changed.');
+    return L.join('\n') + '\n' + JSON.stringify(set);
+  };
+  $('.copy').addEventListener('click', async () => {
+    const text = words(), area = out.querySelector('textarea'), said = out.querySelector('.said'); area.value = text; out.hidden = false;
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { area.focus(); area.select(); try { ok = document.execCommand('copy'); } catch (e2) { /* the text is selected, so it can be copied by hand */ } }
+    said.textContent = ok ? 'Copied. Paste it in our thread, and it can become the default.' : 'Copy this text and paste it in our thread.';
+  });
+  addEventListener('resize', () => { if (!panel.hidden) draw(); });
+  document.fonts.ready.then(() => { apply(true); draw(); });
+})();
