@@ -11,8 +11,13 @@ SUPERVISOR = 'Tara Forrest Greene'  # one place to change the spelling
 
 layout = (SRC / 'layout.html').read_text()
 
-# The logo: the name, with the moon as a dot at its shoulder.
-LOGO = '<span class="logo">Kindred Moon<i></i></span>'
+# Josh's logo file, drawn into the page so the letters can turn dark over a pale sky. The header holds the
+# drawing and the footer points at it.
+SVG = '<svg class="logo" viewBox="0 0 285 45" aria-hidden="true">%s</svg>'
+art = re.search(r'<svg[^>]*>(.*)</svg>', (SITE / 'assets/img/logo.svg').read_text(), re.S)[1]
+art = art.replace('fill="#EDE6D8"', 'fill="currentColor"').replace('fill="#E5C17C"', 'class="dot"').replace('\n', '')
+LOGO = SVG % f'<g id="logo">{art}</g>'
+LOGO_AGAIN = SVG % '<use href="#logo"/>'
 
 
 def bay(t):
@@ -67,7 +72,7 @@ for page in sorted((SRC / 'pages').glob('*.html')):
     for key in ('closing', *PARTS):  # the closing holds a part of its own, so it goes first
         html = html.replace('{{%s}}' % key, PARTS[key])
     html = re.sub(r'\{\{here:([\w-]+)\}\}', lambda m: ' aria-current="page"' if m[1] == name else '', html)
-    for key, value in {**meta, 'name': name, 'root': root, 'home': root or './', 'logo': LOGO, 'supervisor': SUPERVISOR}.items():
+    for key, value in {**meta, 'name': name, 'root': root, 'home': root or './', 'logo': LOGO, 'logo_again': LOGO_AGAIN, 'supervisor': SUPERVISOR}.items():
         html = html.replace('{{%s}}' % key, value)
     left = re.search(r'\{\{.*?\}\}', html)
     if left:
