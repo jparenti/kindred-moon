@@ -15,7 +15,7 @@
   uniform sampler2D uTex, uNoise;
   uniform vec2 uRes;
   uniform vec4 uRect;
-  uniform float uRepeat, uAmp, uStroke, uGrain, uGain, uColor;
+  uniform float uRepeat, uAmp, uStroke, uGrain, uGain, uColor, uCalm;
   uniform vec3 uC[4];
   uniform vec4 uMoon;
   uniform vec3 uGround;
@@ -42,7 +42,20 @@
     c = mix(c, uC[2], smoothstep(.2, .54, v));
     c = mix(c, uC[3], smoothstep(.48, .96, v));
 
-    if (uColor > .5) c = t.rgb;
+    if (uColor > .5) {
+      c = t.rgb;
+      if (uCalm > 0.) {      // eases the grain of a picture and keeps its edges: an average of the neighbors that look alike
+        vec2 px = vec2(1.) / uRect.zw;
+        vec3 sum = c; float w = 1.;
+        for (int i = 0; i < 12; i++) {
+          float a = float(i) * 2.39996, r = .7 + sqrt(float(i)) * .62;
+          vec4 q = texture(uTex, uv + vec2(cos(a), sin(a)) * r * px * uGrain);
+          vec3 e = q.rgb - t.rgb; float k = q.a * exp(-dot(e, e) * 26.);
+          sum += q.rgb * k; w += k;
+        }
+        c = mix(c, sum / w, uCalm);
+      }
+    }
 
     float f = smoothstep(uFade.x, uFade.y, p.y);
     c = mix(c, uGround, smoothstep(.12, .88, f + (iso - .5) * .9 * f * (1. - f) * 4. * .5));
@@ -75,6 +88,39 @@
       out[i * 4 + 3] = 255;
     }
     return (noiseData = out);
+  }
+
+  /* The light around the moon: the haze of the sky, a little brighter near the moon. It is wider than it is
+     high, with long low wisps, so it never looks like a perfect circle of light, and it is laid down as
+     speckles of the same size as the grain of the sky. HALO is its width in moons, as in site.css. */
+  const HALO = 4.4;
+  const sheet = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
+  let haze, specks;
+  function halo() {
+    if (haze) return { haze, specks };
+    const N = 360, cols = 5, rows = 19, s = t => t * t * (3 - 2 * t); let seed = 41;
+    const knots = Array.from({ length: cols * rows }, () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296) - .5);
+    haze = sheet(N); specks = sheet(512);
+    let x = haze.getContext('2d'), im = x.createImageData(N, N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const u = i / N * 2 - 1, v = j / N * 2 - 1, far = Math.hypot(u, v), fx = i / N * (cols - 1), fy = j / N * (rows - 1);
+      const x0 = Math.min(cols - 2, fx | 0), y0 = Math.min(rows - 2, fy | 0), tx = s(fx - x0), ty = s(fy - y0), k = y0 * cols + x0;
+      const wisp = (knots[k] * (1 - tx) + knots[k + 1] * tx) * (1 - ty) + (knots[k + cols] * (1 - tx) + knots[k + cols + 1] * tx) * ty;
+      const R = Math.hypot(u * .72, v * 1.16 - .05) * HALO;
+      im.data[(j * N + i) * 4 + 3] = 255 * Math.min(1, .62 * Math.exp(-Math.max(0, R - .9) * .74) * (1 + wisp * .95) * s(Math.max(0, Math.min(1, (1 - far) / .55))));
+    }
+    x.putImageData(im, 0, 0);
+    const n = noise(); x = specks.getContext('2d'); im = x.createImageData(512, 512);
+    for (let i = 0; i < 512 * 512; i++) { im.data[i * 4] = 208; im.data[i * 4 + 1] = 204; im.data[i * 4 + 2] = 156; im.data[i * 4 + 3] = Math.max(0, Math.min(255, 100 + (n[i * 4] - 127) * .92)); }
+    x.putImageData(im, 0, 0);
+    return { haze, specks };
+  }
+  /* the same light as one picture, for the small scenes */
+  function haloPicture() {
+    const h = halo(), c = sheet(640), x = c.getContext('2d');
+    x.scale(.7, .7); x.fillStyle = x.createPattern(h.specks, 'repeat'); x.fillRect(0, 0, 915, 915); x.setTransform(1, 0, 0, 1, 0, 0);
+    x.globalCompositeOperation = 'destination-in'; x.imageSmoothingQuality = 'high'; x.drawImage(h.haze, 0, 0, 640, 640);
+    return c;
   }
 
   const bitmap = src => fetch(src)
@@ -156,7 +202,8 @@
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(u.uRes, W, H);
       gl.uniform1f(u.uGrain, r > 1.4 ? Math.max(1, Math.round(r * .7)) : 1);
-      gl.uniform3fv(u.uGround, hex(o.ground));
+      gl.uniform3fv(u.uGround, hex(KM.ground || o.ground));
+      gl.uniform1f(u.uCalm, KM.calm);
       gl.uniform2f(u.uFade, (this.h - (o.fade || 0)) * r, this.h * r + 1);
       gl.uniform4f(u.uMoon, (state.moonX || 0) * r, 0, W * (this.w < 700 ? .8 : .42), o.moonlight || 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.noiseTex);
@@ -228,12 +275,13 @@
     }, ...rest
   });
   const driveLayers = () => [
-    road('far', .6, .95, 210, .22, { colors: ['#7c8169', '#9c987a', '#c9ac8a', '#efc19a'], grain: .3, gain: 1.35 }),
-    road('mid', .6, .92, 70, .62, { colors: ['#3e5243', '#566850', '#8f8f72', '#e2ae85'], grain: .34, stroke: .25, gain: 1.1 }),
+    road('far', .6, .66, 176, .16, { colors: ['#7c8169', '#9c987a', '#c9ac8a', '#efc19a'], grain: .3, gain: 1.35 }),
+    road('mid', .6, .62, 62, .42, { colors: ['#3e5243', '#566850', '#8f8f72', '#e2ae85'], grain: .34, stroke: .25, gain: 1.1 }),
     /* one long street joined from four pictures, in three files; the curb is 96 px above the bottom edge */
-    { ...road('street1', 1, .74, 40, 1.7, { color: true, start: 60 }), src: [1, 2, 3].map(i => IMG + `d_street${i}.webp`) },
-    road('road', 1, 1, -70, 5.2, { colors: ['#1a2720', '#26362c', '#46543f', '#a08c66'], grain: .34, start: 120 })
+    { ...road('street1', 1, .45, 38, 1.1, { color: true, start: 60 }), src: [1, 2, 3].map(i => IMG + `d_street${i}.webp`) },
+    road('road', 1, .62, -34, 3.4, { colors: ['#1a2720', '#26362c', '#46543f', '#a08c66'], grain: .34, start: 120 })
   ];
 
-  window.KM = Object.assign(window.KM || {}, { Scene, noise, heroLayers, morningLayers, driveLayers });
+  /* calm: how much the grain in the big pictures is eased, 0 to 1. js/adjust.js can change it, and the ground color. */
+  const KM = window.KM = Object.assign(window.KM || {}, { calm: .3, Scene, noise, halo, haloPicture, HALO, heroLayers, morningLayers, driveLayers });
 })();

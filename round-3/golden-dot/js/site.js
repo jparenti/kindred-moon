@@ -37,56 +37,65 @@
   /* ---------- one frame loop for the moon, the hills and the words on the drive ---------- */
   const bar = $('.bar'), drive = $('.drive'), beats = $$('.beat'), themed = $$('[data-theme]').filter(e => e !== bar);
   const marks = [[-.2, -.1, .17, .22], [.27, .32, .45, .50], [.55, .60, .69, .74], [.79, .84, 2, 3]];
-  let tops = [], raf = 0, prev = 0, drift = 0, lastS = -1;
-  /* the big wordmark fills the width of the page, whichever of the two fonts is showing */
-  const mega = $('.mega span');
-  function fit() {
-    mega.style.fontSize = '';
-    const room = mega.parentNode.clientWidth - 2 * parseFloat(getComputedStyle(mega.parentNode).paddingLeft), size = parseFloat(getComputedStyle(mega).fontSize);
-    mega.style.fontSize = (size * room / (mega.offsetWidth + size * .19)).toFixed(2) + 'px';      // .19 leaves room for the dot
+  let tops = [], raf = 0, prev = 0, drift = 0, lastS = -1, redraw = true;
+
+  /* The header scrolls away with the page and comes back with the page, one pixel for one pixel. If you
+     stop halfway it finishes the way it was going, slowly. */
+  let slid = 0, tall = 0, rest = 0, way = 0;
+  function slide(S, dt) {
+    const d = lastS < 0 ? 0 : S - lastS, focus = document.activeElement;
+    if (S <= 0 || root.classList.contains('menu-open') || (bar.contains(focus) && focus.matches(':focus-visible'))) slid = 0;
+    else if (d) { slid = clamp(slid + d, 0, tall); rest = 0; way = d; }
+    else if (slid > 0 && slid < tall && (rest += dt) > 260) {
+      const to = way > 0 && S > tall ? tall : 0;
+      slid += (to - slid) * (1 - Math.exp(-dt / 170)); if (Math.abs(to - slid) < .3) slid = to;
+    }
+    bar.style.transform = slid ? `translate3d(0,${-slid.toFixed(1)}px,0)` : '';
+    bar.style.visibility = slid >= tall ? 'hidden' : '';
+    bar.style.setProperty('--veil', band(S, 8, 170).toFixed(3));
+    return slid > 0 && slid < tall;
   }
   function layout() {
-    const S = scrollY; fit();
+    const S = scrollY; tall = bar.offsetHeight + 46;
     tops = themed.map(e => [e.getBoundingClientRect().top + S, e.dataset.theme]);
     Object.values(scenes).forEach(s => { if (s.ready) { s.resize(); s.dirty = true; } });
-    KM.moon.measure(); lastS = -1; wake();
+    KM.moon.measure(); redraw = true; wake();
   }
   function tick(now) {
     raf = 0;
     const S = scrollY, vh = innerHeight, dt = Math.min(60, now - prev); prev = now;
     if (t0 && risen < 1) { const k = clamp((now - t0) / 2400, 0, 1); risen = 1 - Math.pow(1 - k, 3.4); }
-    let busy = (t0 && risen < 1) || KM.moon.update(now, risen) || now < awake;
+    let busy = KM.moon.update(now, risen) || (t0 && risen < 1) || now < awake;
+    busy = slide(S, dt) || busy;
 
-    if (S !== lastS) {
+    if (S !== lastS || redraw) {
       let th = tops[0][1]; for (const [y, n] of tops) if (y <= S + 38) th = n;
       if (bar.dataset.theme !== th) bar.dataset.theme = th;
-      bar.classList.toggle('is-scrolled', S > 12);
-      const leaving = th === 'sky' && drive.getBoundingClientRect().bottom < vh - 60;      // the houses are passing under the header
-      bar.classList.toggle('is-away', !root.classList.contains('menu-open') && (leaving || (th === 'night' && S > 90 && S > lastS && S < tops[1][0])));
     }
     const H = scenes.hero, D = scenes.drive, M = scenes.morning;
     if (H && H.ready && H.seen) {
-      if (S !== lastS || H.dirty) { H.draw({ scroll: still ? 0 : S }); H.dirty = false; }
+      if (S !== lastS || redraw || H.dirty) { H.draw({ scroll: still ? 0 : S }); H.dirty = false; }
     }
     if (D && D.ready && D.seen) {
       const r = drive.getBoundingClientRect(), p = clamp(-r.top / Math.max(1, r.height - vh), 0, 1);
       if (!still) { drift += dt * .034; busy = true; }
       D.draw({ progress: still ? .62 : p + (r.top > 0 ? -r.top / vh * .04 : 0), drift, moonX: KM.moon.x || innerWidth * .8 }); D.dirty = false;
     }
-    if (!still && (S !== lastS || (D && D.seen))) {      // the words keep going even if the landscape could not be drawn
+    if (!still && (S !== lastS || redraw || (D && D.seen))) {      // the words keep going even if the landscape could not be drawn
       const r = drive.getBoundingClientRect(), p = clamp(-r.top / Math.max(1, r.height - vh), 0, 1);
       beats.forEach((b, i) => { const m = marks[i], o = band(p, m[0], m[1]) * (1 - band(p, m[2], m[3])); b.style.opacity = o; b.style.visibility = o ? 'visible' : 'hidden'; });
     }
-    if (M && M.ready && M.seen && (M.dirty || S !== lastS)) { M.draw({ scroll: still ? 0 : vh - M.canvas.getBoundingClientRect().bottom }); M.dirty = false; }
-    lastS = S;
+    if (M && M.ready && M.seen && (M.dirty || redraw || S !== lastS)) { M.draw({ scroll: still ? 0 : vh - M.canvas.getBoundingClientRect().bottom }); M.dirty = false; }
+    lastS = S; redraw = false;
     if (busy) wake();
   }
   let awake = 0;
   function wake(ms) { if (ms) awake = performance.now() + ms; if (!raf) raf = requestAnimationFrame(tick); }
   KM.moon.wake = wake;
+  KM.redraw = layout;
 
   /* the opening first, and the other two once it is there */
-  const INK = '#222e27';
+  const INK = '#222e27';      // the same as --ink in site.css
   setup('hero', { layers: KM.heroLayers(), ground: INK, fade: 170 }).then(() => {
     rise();
     setup('drive', { layers: KM.driveLayers(), ground: INK, fade: 130, moonlight: .25 });
@@ -104,7 +113,7 @@
   /* ---------- the menu on small screens ---------- */
   const menu = $('.menu-button'), behind = $$('main, .foot');
   const setMenu = on => {
-    root.classList.toggle('menu-open', on);
+    root.classList.toggle('menu-open', on); wake();
     menu.setAttribute('aria-expanded', on); menu.textContent = on ? 'Close' : 'Menu';
     behind.forEach(e => { e.inert = on; });
   };
@@ -114,18 +123,46 @@
   matchMedia('(min-width: 681px)').addEventListener('change', () => setMenu(false));
 
   /* ---------- who I work with ---------- */
-  const rows = $$('.row'), lens = $('.services .lens');
+  const rows = $$('.row'), lens = $('.services .lens'), gold = $('.phase', lens);
+  /* The lit part of a moon, k = 0 (new) to 1 (full): the outer edge on one side, and a line between light
+     and dark that starts there, straightens at the half moon, and rounds out the other way. */
+  const phase = (k, dir) => {
+    const c = Math.cos(Math.PI * k), P = [];
+    for (let i = 0; i <= 32; i++) { const a = Math.PI * i / 32; P.push([50 + dir * 51 * Math.sin(a), 50 - 51 * Math.cos(a)]); }
+    for (let i = 32; i >= 0; i--) { const a = Math.PI * i / 32; P.push([50 + dir * 51 * c * Math.sin(a), 50 - 51 * Math.cos(a)]); }
+    return `polygon(${P.map(([x, y]) => x.toFixed(2) + '% ' + y.toFixed(2) + '%').join(',')})`;
+  };
+  let turning = null;
+  const turnTo = (name, dir) => {
+    if (turning) turning.end();
+    const was = $('img.is-on', lens), next = $(`img[data-view="${name}"]`, lens);
+    if (next === was) return;
+    const smooth = t => t * t * (3 - 2 * t), me = turning = {
+      raf: 0, from: 0,
+      end() { cancelAnimationFrame(me.raf); was.classList.remove('is-on'); next.classList.remove('is-next'); next.classList.add('is-on'); next.style.clipPath = ''; gold.style.display = 'none'; turning = null; },
+      step(now) {
+        if (turning !== me) return;
+        const t = clamp((now - (me.from = me.from || now)) / 1150, 0, 1);
+        if (t === 1) return me.end();
+        gold.style.clipPath = phase(smooth(clamp(t / .91, 0, 1)), dir);
+        next.style.clipPath = phase(smooth(clamp((t - .09) / .91, 0, 1)), dir);
+        me.raf = requestAnimationFrame(me.step);
+      }
+    };
+    if (still || KM.moon.open(lens) < 1) return me.end();
+    const go = () => { if (turning !== me) return; gold.style.clipPath = next.style.clipPath = phase(0, dir); next.classList.add('is-next'); gold.style.display = 'block'; me.raf = requestAnimationFrame(me.step); };
+    next.loading = 'eager'; next.decode().then(go, go);
+  };
   const open = row => {
     if (row.classList.contains('is-open')) return;
+    const dir = rows.indexOf(row) > rows.findIndex(r => r.classList.contains('is-open')) ? 1 : -1;      // down the list it waxes from the right, back up from the left
     rows.forEach(r => { const on = r === row; r.classList.toggle('is-open', on); $('button', r).setAttribute('aria-expanded', on); });
-    /* the picture closes down to the gold dot, then opens on the next one */
-    $$('img', lens).forEach(i => i.classList.remove('is-on'));
-    clearTimeout(lens._t); lens._t = setTimeout(() => $(`img[data-view="${row.dataset.view}"]`, lens).classList.add('is-on'), still ? 0 : 420);
+    turnTo(row.dataset.view, dir);
   };
   rows.forEach(r => $('button', r).addEventListener('click', () => open(r)));
 
   /* ---------- the consult form ---------- */
-  const form = $('#consult'), sent = $('#sent'), button = $('.send button');
+  const form = $('#consult'), sent = $('#sent');
   const check = f => { const ok = f.checkValidity(); f.closest('.field').classList.toggle('bad', !ok); $('#e-' + f.name).hidden = ok; f.setAttribute('aria-invalid', !ok); if (!ok) f.setAttribute('aria-describedby', 'e-' + f.name); return ok; };
   const need = [form.elements.name, form.elements.email];
   need.forEach(f => f.addEventListener('input', () => { if (f.closest('.field').classList.contains('bad')) check(f); }));
@@ -136,5 +173,4 @@
     /* Connect this to the practice's booking or email service before launch. */
     sent.textContent = 'This is a design preview, so nothing was sent. On the live site, your note goes to Francesca.';
   });
-  ['mouseenter', 'mouseleave', 'mousedown', 'mouseup'].forEach(n => button.addEventListener(n, () => wake(500)));
 })();

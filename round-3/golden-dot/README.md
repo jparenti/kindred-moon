@@ -1,6 +1,6 @@
 # Golden Dot, round three
 
-A warmer take on concept C. One moon rises over the hills, travels down the page, and lands in each section as a gold print. The page moves from evening to morning. It is plain HTML, CSS and JavaScript with no build step. Open it through a web server, for example `python3 -m http.server` in the root of the repository.
+A warmer take on concept C. One moon rises over the hills, travels down the page, and lands in each section as a gold print. It always sets behind a landscape, never in front of it, and comes back as the dot of the logo. The page moves from evening to morning. It is plain HTML, CSS and JavaScript with no build step. Open it through a web server, for example `python3 -m http.server` in the root of the repository.
 
 ## Where things are
 
@@ -9,8 +9,11 @@ A warmer take on concept C. One moon rises over the hills, travels down the page
 | `index.html`, `css/site.css` | The words and the layout |
 | `js/scene.js` | The three landscapes: the opening, the drive and the morning. The opening and the street are pieces of the Midjourney pictures. The hills behind the street and in the morning are gray light maps that get their color here, in `driveLayers` and `morningLayers` |
 | `js/scenes.js` | The nine small scenes in "What you might be carrying" |
-| `js/moon.js` | The moon: where it rests, how it travels, and when it is a moon or a gold print |
-| `js/site.js` | Scrolling, the menu, the "Who I work with" rows, and the form (preview only, it does not send) |
+| `js/moon.js` | The moon: where it rests, how it travels, sets and comes back, and when it is a moon or a gold print. Each resting place is a `.slot` in `index.html`; the comment at the top of the file explains the settings |
+| `js/site.js` | Scrolling, the header, the menu, the moon-phase change between the "Who I work with" pictures, and the form (preview only, it does not send) |
+| `js/adjust.js` | The Adjust button and panel, for trying type, colors, tint and grain on the page. Temporary: delete its `<script>` line in `index.html` and the file to remove it |
+
+The type scale and the colors are variables at the top of `css/site.css`. The Adjust panel changes the same variables, so settings picked there can be copied into that file. The logo is an inline SVG at the top of `index.html`.
 
 ## The pictures
 

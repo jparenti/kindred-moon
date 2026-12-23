@@ -231,16 +231,16 @@
 
   /* ---------- drawing ---------- */
   const root = document.documentElement, still = root.classList.contains('still');
-  let glow, shade, face;
+  let glow, shade, face, halo;
   const prepare = moon => {
-    face = document.createElement('canvas'); face.width = face.height = 300; const x = face.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(moon, 0, 0, 300, 300);
+    face = document.createElement('canvas'); face.width = face.height = 300; const x = face.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(moon, 0, 0, 300, 300); halo = KM.haloPicture();
     glow = document.createElement('canvas'); glow.width = glow.height = 128; const g = glow.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64);
     [[0, .95], [.2, .52], [.45, .2], [.72, .06], [1, 0]].forEach(([a, o]) => q.addColorStop(a, `rgb(255 238 196 / ${o})`)); g.fillStyle = q; g.fillRect(0, 0, 128, 128);
     shade = document.createElement('canvas'); shade.width = shade.height = 64; const h = shade.getContext('2d'), p = h.createRadialGradient(32, 32, 0, 32, 32, 32);
     [[0, .8], [.45, .6], [1, 0]].forEach(([a, o]) => p.addColorStop(a, `rgb(34 46 32 / ${o})`)); h.fillStyle = p; h.fillRect(0, 0, 64, 64);
   };
 
-  const tiles = [...document.querySelectorAll('canvas[data-story]')].map(c => ({ c, x: c.getContext('2d', { alpha: false }), name: c.dataset.story, on: false, ready: false, moonIn: 1, t0: 0 }));
+  const tiles = [...document.querySelectorAll('canvas[data-story]')].map(c => ({ c, x: c.getContext('2d', { alpha: false }), name: c.dataset.story, on: false, ready: false, away: false }));
   const size = tile => {
     const r = Math.min(devicePixelRatio || 1, 2), w = tile.c.clientWidth, h = tile.c.clientHeight, W = Math.round(w * r), H = Math.round(h * r);
     if (tile.c.width !== W || tile.c.height !== H) { tile.c.width = W; tile.c.height = H; }
@@ -261,10 +261,11 @@
       },
       glow(x, y, r, a) { c.save(); c.globalCompositeOperation = 'screen'; c.globalAlpha = a; c.drawImage(glow, x - r, y - r, r * 2, r * 2); c.restore(); },
       shade(x, y, rx, ry, a) { c.globalAlpha = a; c.drawImage(shade, x - rx, y - ry, rx * 2, ry * 2); c.globalAlpha = 1; },
-      moon(g = .62) {
-        const m = tile.moonIn; if (!m) return;
-        this.glow(MOON.x, MOON.y, 74, g * m);
-        c.globalAlpha = m; c.drawImage(face, MOON.x - MOON.r, MOON.y - MOON.r, MOON.r * 2, MOON.r * 2); c.globalAlpha = 1;
+      moon(g = .9) {
+        if (tile.away) return;                 // it has lifted off
+        const R = MOON.r * KM.HALO;
+        c.globalAlpha = g; c.drawImage(halo, MOON.x - R, MOON.y - R, R * 2, R * 2); c.globalAlpha = 1;
+        c.drawImage(face, MOON.x - MOON.r, MOON.y - MOON.r, MOON.r * 2, MOON.r * 2);
       }
     };
   };
@@ -296,21 +297,20 @@
       tiles.forEach(t => {
         if (!t.on) return;
         t.now = (t.now || 0) + dt;
-        const want = t.waits && KM.moon && KM.moon.before && KM.moon.before('tile-a') ? 0 : 1;
-        t.moonIn = t.waits ? (want ? 1 : Math.max(0, t.moonIn - dt * 4)) : 1;
         draw(t, clock(t));
       });
     }
     if (tiles.some(t => t.on)) raf = requestAnimationFrame(loop);
   };
-  KM.scenes = { resize: all, tiles, draw };
+  /* the last moon lifts off its picture and travels on: js/moon.js says when */
+  const moon = (slot, here) => { const t = tiles.find(t => t.c.parentNode === slot.parentNode); if (t && t.away === here) { t.away = !here; draw(t, clock(t)); } };
+  KM.scenes = { resize: all, tiles, draw, moon };
   all();
 
   /* fetch the pictures a little before they are needed */
   const soon = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { load(tiles.find(t => t.c === e.target)); soon.unobserve(e.target); } }), { rootMargin: '1400px 0px' });
   tiles.forEach(t => soon.observe(t.c));
   if (still) return;
-  tiles[0].waits = true;                 // the first moon is the one that travels down the page, so its sky is empty until it lands
   const io = new IntersectionObserver(es => {
     es.forEach(e => { tiles.find(t => t.c === e.target).on = e.isIntersecting; });
     if (!raf && tiles.some(t => t.on)) raf = requestAnimationFrame(loop);
