@@ -33,7 +33,7 @@ python plates.py ../assets/img                           # backgrounds of the sm
 node stills.js http://localhost:8000/round-4/golden-dot/ ../assets/img   # for browsers without WebGL
 ```
 
-The picture at the top of the Midjourney theme is prepared by `midjourney.py`. It cuts the sky away, takes off most of the grain, and gives the pines, grass, hills and house the average colors they have in a second picture. Red lamplight becomes amber. Nothing is redrawn, and a larger version of the same picture can go straight in:
+The picture at the top of the Midjourney theme is prepared by `midjourney.py`. It cuts the sky away, takes off most of the grain, and gives the pines, grass, hills and house the average colors they have in a second picture. Red lamplight becomes amber. Then it cuts the picture into four layers, `o_far`, `o_ridge`, `o_pines` and `o_lawn`, which move at different speeds as the page scrolls. The speeds are in `PIECES` in `js/scene.js`. Nothing is redrawn, except the few hidden pixels behind an edge, which continue the color next to them. A larger version of the same picture can go straight in, but a different picture needs its own outlines at the top of each part:
 
 ```
 python midjourney.py VALLEY.png COLORS.png ../assets/img

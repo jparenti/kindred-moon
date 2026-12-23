@@ -449,7 +449,8 @@ textarea { resize: vertical; min-height: 128px; }
 /* ---------- Midjourney ----------
    Deep rose dusk, with Midjourney's farmhouse at the top of the page. source/midjourney.py prepares the picture. */
 :root[data-look="midjourney"] { --open-x: .85; --still-night: url("../assets/img/midjourney/still-night.webp"); }
-:root[data-look="midjourney"] .hero .sky { --land: (100% - 545 * var(--open)); }      /* its hills are lower, so the rose sits lower too */
+/* Its hills are lower, so the rose sits lower too. Under the rose is pale haze, which shows as the far hills sink. */
+:root[data-look="midjourney"] .hero .sky { --land: (100% - 545 * var(--open)); background: linear-gradient(#3b5873, #47667f calc(var(--land) * .3), #526c80 calc(var(--land) * .54), #63717a calc(var(--land) * .70), #997f76 calc(var(--land) * .80), #b5736a calc(var(--land) * .88), #ad8a7c calc(var(--land) * .96), #a0a09a calc(var(--land) * 1.06), #93a3a2); }
 @media (min-width: 1001px) { :root[data-look="midjourney"] .slot-hero { left: 79%; top: clamp(140px, 27.5svh, 300px); } }      /* clear of the tall pines */
 @media (max-width: 1000px) {
   :root[data-look="midjourney"] { --open: max(100vw / 2944, .047svh); }      /* a little smaller, so the whole house fits on a phone */
