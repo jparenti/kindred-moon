@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>Still pictures</title>
+<!-- Draws the three landscapes once each, for the still-*.webp files that the page shows when WebGL is off. stills.js opens this page and saves them. -->
+<base href="../">
+<body><script src="js/scene.js"></script><script>
+window.stills = (async () => {
+  const out = {};
+  for (const [name, layers, w, h, o] of [
+    ['still-night', KM.heroLayers(), 2944, 1648, { fade: 310, state: { scroll: 0 } }],
+    ['still-morning', KM.morningLayers(), 2632, 1475, { fade: 230, state: { scroll: 0 } }],
+    ['still-drive', KM.driveLayers(), 1920, 1080, { fade: 150, moonlight: .25, state: { progress: .62, moonX: 1536 } }]]) {
+    const c = document.createElement('canvas'); c.style.cssText = `display:block;width:${w}px;height:${h}px`; document.body.append(c);
+    const s = new KM.Scene(c, { layers, ground: '#222e27', ...o }); await s.load(); s.draw(o.state); out[name] = c.toDataURL('image/webp', .84);
+  }
+  return out;
+})();
+</script>

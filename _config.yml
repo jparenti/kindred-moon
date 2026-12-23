@@ -4,6 +4,8 @@ exclude:
   - "*/README.md"
   - concept-b/art
   - concept-e/source
+  - round-3/golden-dot/source
+  - round-3/golden-dot/README.md
   - "round-2/*/README.md"
   - round-2/childhood-memories/source
   - round-2/moon-in-ink/source
