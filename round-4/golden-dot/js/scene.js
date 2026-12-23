@@ -1,0 +1,308 @@
+/* The three landscapes: the opening, the drive home, and the morning at the end.
+   There are two kinds of layers. A layer marked `color: true` is a piece of one of the
+   Midjourney pictures and is shown as it is. The others are small grayscale "light maps" of
+   the hills from the brand illustration, and get their color and printed grain here, so one
+   set of hills can stand behind the evening drive and also be lit for morning. Either way the
+   layers can move apart as you scroll. If WebGL is missing, the section keeps its still image. */
+(function () {
+  'use strict';
+
+  const VERT = `#version 300 es
+  in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
+
+  const FRAG = `#version 300 es
+  precision highp float;
+  uniform sampler2D uTex, uNoise;
+  uniform vec2 uRes;
+  uniform vec4 uRect;
+  uniform float uRepeat, uAmp, uStroke, uGrain, uGain, uColor, uCalm;
+  uniform vec3 uC[4];
+  uniform vec4 uMoon;
+  uniform vec3 uGround;
+  uniform vec2 uFade;
+  out vec4 o;
+  void main(){
+    vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+    vec2 uv = (p - uRect.xy) / uRect.zw;
+    if (uv.y < 0.) discard;
+    if (uRepeat < .5 && (uv.x < 0. || uv.x > 1.)) discard;
+    vec4 t = texture(uTex, vec2(uv.x, min(uv.y, .996)));
+    if (t.a < .004) discard;
+
+    ivec2 g = ivec2(floor((p - floor(uRect.xy)) / uGrain)) & 511;
+    vec3 n = texelFetch(uNoise, g, 0).rgb;
+    float iso = n.r, grain = mix(n.r, n.g, uStroke);
+
+    float s = t.r * uGain;
+    float d = (p.x - uMoon.x) / uMoon.z;
+    s *= mix(1., mix(.7, 1.22, exp(-d * d)), uMoon.w);
+
+    float v = s + (grain - .5) * uAmp * (.22 + s) + pow(iso, 9.) * uAmp * .16;
+    vec3 c = mix(uC[0], uC[1], smoothstep(0., .27, v));
+    c = mix(c, uC[2], smoothstep(.2, .54, v));
+    c = mix(c, uC[3], smoothstep(.48, .96, v));
+
+    if (uColor > .5) {
+      c = t.rgb;
+      if (uCalm > 0.) {      // eases the grain of a picture and keeps its edges: an average of the neighbors that look alike
+        vec2 px = vec2(1.) / uRect.zw;
+        vec3 sum = c; float w = 1.;
+        for (int i = 0; i < 12; i++) {
+          float a = float(i) * 2.39996, r = .7 + sqrt(float(i)) * .62;
+          vec4 q = texture(uTex, uv + vec2(cos(a), sin(a)) * r * px * uGrain);
+          vec3 e = q.rgb - t.rgb; float k = q.a * exp(-dot(e, e) * 26.);
+          sum += q.rgb * k; w += k;
+        }
+        c = mix(c, sum / w, uCalm);
+      }
+    }
+
+    float f = smoothstep(uFade.x, uFade.y, p.y);
+    c = mix(c, uGround, smoothstep(.12, .88, f + (iso - .5) * .9 * f * (1. - f) * 4. * .5));
+    o = vec4(c * t.a, t.a);
+  }`;
+
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+
+  /* 512px of grain: red is even stipple, green is short strokes that lie along the hill */
+  let noiseData;
+  function noise() {
+    if (noiseData) return noiseData;
+    const N = 512, raw = new Float32Array(N * N), a = new Float32Array(N * N), b = new Float32Array(N * N);
+    let seed = 20260;
+    const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < raw.length; i++) raw[i] = rnd() + rnd() - 1;
+    const at = (x, y) => raw[((y & 511) << 9) | (x & 511)];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = (y << 9) | x;
+      a[i] = at(x, y) * 1 + (at(x - 1, y) + at(x + 1, y) + at(x, y - 1) + at(x, y + 1)) * .42;
+      let s = 0;
+      for (let k = -6; k <= 6; k++) s += at(x + k, y + ((k * .34) | 0)) * (1 - Math.abs(k) / 8);
+      b[i] = s;
+    }
+    const spread = v => { let m = 0; for (const q of v) m += q * q; return Math.sqrt(m / v.length); };
+    const sa = spread(a), sb = spread(b), out = new Uint8Array(N * N * 4);
+    for (let i = 0; i < a.length; i++) {
+      out[i * 4] = Math.max(0, Math.min(255, 127 + a[i] / sa * 58));
+      out[i * 4 + 1] = Math.max(0, Math.min(255, 127 + b[i] / sb * 58));
+      out[i * 4 + 3] = 255;
+    }
+    return (noiseData = out);
+  }
+
+  /* ---------- the theme ---------- */
+  const look = () => (document.documentElement.dataset.look === 'pine' ? 'pine' : 'dusk');
+  const art = (name, l = look()) => 'assets/img/' + (l === 'dusk' ? 'dusk/' : '') + name + '.webp';      // the pictures that come in both themes
+
+  /* The light around the moon: the haze of the sky, a little brighter near the moon. It is wider than it is
+     high, with long low wisps, so it never looks like a perfect circle of light, and it is laid down as
+     speckles of the same size as the grain of the sky. HALO is its width in moons, as in site.css. */
+  const HALO = 4.4;
+  const sheet = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
+  const SPECKS = { pine: [208, 204, 156], dusk: [236, 212, 186] };
+  let haze, specks, lit;
+  function halo() {
+    if (haze && lit === look()) return { haze, specks };
+    lit = look();
+    const N = 360, cols = 5, rows = 19, s = t => t * t * (3 - 2 * t); let seed = 41;
+    const knots = Array.from({ length: cols * rows }, () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296) - .5);
+    haze = sheet(N); specks = sheet(512);
+    let x = haze.getContext('2d'), im = x.createImageData(N, N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const u = i / N * 2 - 1, v = j / N * 2 - 1, far = Math.hypot(u, v), fx = i / N * (cols - 1), fy = j / N * (rows - 1);
+      const x0 = Math.min(cols - 2, fx | 0), y0 = Math.min(rows - 2, fy | 0), tx = s(fx - x0), ty = s(fy - y0), k = y0 * cols + x0;
+      const wisp = (knots[k] * (1 - tx) + knots[k + 1] * tx) * (1 - ty) + (knots[k + cols] * (1 - tx) + knots[k + cols + 1] * tx) * ty;
+      const R = Math.hypot(u * .72, v * 1.16 - .05) * HALO;
+      im.data[(j * N + i) * 4 + 3] = 255 * Math.min(1, .62 * Math.exp(-Math.max(0, R - .9) * .74) * (1 + wisp * .95) * s(Math.max(0, Math.min(1, (1 - far) / .55))));
+    }
+    x.putImageData(im, 0, 0);
+    const n = noise(); x = specks.getContext('2d'); im = x.createImageData(512, 512);
+    for (let i = 0; i < 512 * 512; i++) { SPECKS[lit].forEach((v, k) => { im.data[i * 4 + k] = v; }); im.data[i * 4 + 3] = Math.max(0, Math.min(255, 100 + (n[i * 4] - 127) * .92)); }
+    x.putImageData(im, 0, 0);
+    return { haze, specks };
+  }
+  /* the same light as one picture, for the small scenes */
+  function haloPicture() {
+    const h = halo(), c = sheet(640), x = c.getContext('2d');
+    x.scale(.7, .7); x.fillStyle = x.createPattern(h.specks, 'repeat'); x.fillRect(0, 0, 915, 915); x.setTransform(1, 0, 0, 1, 0, 0);
+    x.globalCompositeOperation = 'destination-in'; x.imageSmoothingQuality = 'high'; x.drawImage(h.haze, 0, 0, 640, 640);
+    return c;
+  }
+
+  const bitmap = src => fetch(src)
+    .then(r => { if (!r.ok) throw new Error(src); return r.blob(); })
+    .then(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
+  const cache = {};
+  const load = src => cache[src] || (cache[src] = bitmap(src));
+
+  class Scene {
+    constructor(canvas, opts) {
+      this.canvas = canvas;
+      this.opts = opts;
+      this.ready = false;
+      const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true });
+      if (!gl) throw new Error('no webgl2');
+      this.gl = gl;
+      canvas.addEventListener('webglcontextlost', () => { this.ready = false; opts.lost && opts.lost(); });
+      const sh = (type, src) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src); gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+        return s;
+      };
+      const pr = this.pr = gl.createProgram();
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, VERT));
+      gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG));
+      gl.linkProgram(pr); gl.useProgram(pr);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'a');
+      gl.vertexAttribPointer(gl.getAttribLocation(pr, 'a'), 2, gl.FLOAT, false, 0, 0);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      this.u = new Proxy({}, { get: (o, k) => o[k] || (o[k] = gl.getUniformLocation(pr, k)) });
+      this.noiseTex = this.tex(null, true);
+      gl.uniform1i(this.u.uTex, 0); gl.uniform1i(this.u.uNoise, 1);
+    }
+
+    tex(img, repeat, smooth) {
+      const gl = this.gl, t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      if (img) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 512, 512, 0, gl.RGBA, gl.UNSIGNED_BYTE, noise());
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, img ? gl.CLAMP_TO_EDGE : gl.REPEAT);
+      if (smooth) gl.generateMipmap(gl.TEXTURE_2D);        // keeps the grain in a picture from shimmering when it is shown smaller
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, smooth ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      return t;
+    }
+
+    /* fetches the pictures, and hands back a function that puts them on the page */
+    async load(L = this.opts.layers) {
+      await Promise.all(L.map(async l => {
+        /* a long strip can come in several files that follow each other */
+        const imgs = await Promise.all([].concat(l.src).map(load));
+        l._imgs = imgs;
+        l._w = imgs.reduce((w, i) => w + i.width, 0); l._h = imgs[0].height;
+        l._c = l.colors && new Float32Array(l.colors.flatMap(hex));
+      }));
+      return () => {
+        const old = this.opts.layers;
+        old.forEach(l => { (l._tex || []).forEach(t => this.gl.deleteTexture(t)); l._tex = null; });
+        L.forEach(l => { l._tex = l._imgs.map(i => this.tex(i, l.repeat && l._imgs.length === 1, l.color)); });
+        this.opts.layers = L;
+        this.ready = true;
+        this.resize();
+      };
+    }
+
+    resize() {
+      const c = this.canvas, w = c.clientWidth, h = c.clientHeight;
+      if (!w || !h) return;
+      let r = Math.min(window.devicePixelRatio || 1, 2);
+      r = Math.min(r, Math.sqrt(5.6e6 / (w * h)));       // keep very large screens smooth
+      this.r = r; this.w = w; this.h = h;
+      const W = Math.round(w * r), H = Math.round(h * r);
+      if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+      this.gl.viewport(0, 0, W, H);
+    }
+
+    /* state: {scroll, progress, drift, moonX} */
+    draw(state) {
+      if (!this.ready || !this.w) return;
+      const gl = this.gl, u = this.u, r = this.r, o = this.opts, W = this.canvas.width, H = this.canvas.height;
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform2f(u.uRes, W, H);
+      gl.uniform1f(u.uGrain, r > 1.4 ? Math.max(1, Math.round(r * .7)) : 1);
+      gl.uniform3fv(u.uGround, hex(KM.ground || o.ground));
+      gl.uniform1f(u.uCalm, KM.calm);
+      gl.uniform2f(u.uFade, (this.h - (o.fade || 0)) * r, this.h * r + 1);
+      gl.uniform4f(u.uMoon, (state.moonX || 0) * r, 0, W * (this.w < 700 ? .8 : .42), o.moonlight || 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.noiseTex);
+      gl.activeTexture(gl.TEXTURE0);
+      for (const l of o.layers) {
+        const [x, y, s] = l.place(this.w, this.h, state);  // css px, and css px per source px
+        const lw = l._w * s * r, lh = l._h * s * r, n = l._tex.length;
+        gl.uniform1f(u.uAmp, l.grain || 0); gl.uniform1f(u.uStroke, l.stroke || 0); gl.uniform1f(u.uGain, l.gain || 1);
+        gl.uniform1f(u.uColor, l.color ? 1 : 0); if (l._c) gl.uniform3fv(u['uC[0]'], l._c);
+        gl.uniform1f(u.uRepeat, l.repeat && n === 1 ? 1 : 0);
+        const piece = (tex, from, to) => {
+          from = Math.round(from); to = Math.round(to);
+          if (to <= 0 || from >= W) return;
+          gl.uniform4f(u.uRect, from, Math.round(y * r), to - from, lh);
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        };
+        if (n === 1) {
+          if (l.repeat) { gl.uniform4f(u.uRect, Math.round(x * r), Math.round(y * r), lw, lh); gl.bindTexture(gl.TEXTURE_2D, l._tex[0]); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+          else piece(l._tex[0], x * r, x * r + lw);
+        } else {
+          const first = -((((-x * r) % lw) + lw) % lw);
+          for (let at = first; at < W; at += lw) l._tex.forEach((t, i) => piece(t, at + lw * i / n, at + lw * (i + 1) / n));
+        }
+      }
+    }
+  }
+
+  /* ---------- the opening: one picture (2944 x 1648) in three layers ---------- */
+  const OPEN = { w: 2944, h: 1648, res: .82 };
+  const openScale = w => Math.max(w / OPEN.w, .0006 * innerHeight);        // --open in site.css is the same number
+  const narrow = matchMedia('(max-width: 1000px)'), openFocus = () => (narrow.matches ? .9 : .6);      // and this is --open-x
+  const opening = (name, x0, y0, lag, l) => ({
+    src: art('o_' + name, l), color: true,
+    place(w, h, st) {
+      const s = openScale(w);
+      return [(w - OPEN.w * s) * openFocus() + x0 * s, h - OPEN.h * s + y0 * s + (st.scroll || 0) * lag, s / OPEN.res];
+    }
+  });
+  const heroLayers = l => [opening('far', 0, 856, .11, l), opening('trees', 920, 696, .035, l), opening('front', 0, 1000, 0, l)];
+
+  /* ---------- the hills from the brand illustration (2632 x 1475 art pixels) ---------- */
+  const ART = { w: 2632, h: 1475 };
+  const artScale = w => Math.max(w / ART.w, .00067 * innerHeight);
+  const focus = w => (w < 700 ? .762 : .72);
+  const hill = (name, y0, res, lag, rest) => ({
+    src: `assets/img/h_${name}.webp`,
+    place(w, h, st) {
+      const s = artScale(w), x = (w - ART.w * s) * focus(w);
+      return [x, h - ART.h * s + y0 * s + (st.scroll || 0) * lag, s / res];
+    }, ...rest
+  });
+
+  /* four colors for each hill, from its shadow to its light */
+  const HILLS = {
+    pine: {
+      morning: [['#a5b09b', '#bbc1a8', '#d7cfb0', '#f5e0c4'], ['#738a73', '#8d9f80', '#b8b792', '#efd3ae'], ['#445c4d', '#5f785b', '#929b70', '#e4c497'], ['#2a3b32', '#405843', '#74855d', '#e0c08e']],
+      drive: [['#7c8169', '#9c987a', '#c9ac8a', '#efc19a'], ['#3e5243', '#566850', '#8f8f72', '#e2ae85'], ['#1a2720', '#26362c', '#46543f', '#a08c66']]
+    },
+    dusk: {
+      morning: [['#8fa9aa', '#a9bbb4', '#cfc9ba', '#f1d6c5'], ['#5f7f78', '#7b9585', '#abb196', '#ecc9ae'], ['#335440', '#4c6c50', '#859670', '#e2bf98'], ['#18291f', '#2d4b38', '#5f7d56', '#d8b88a']],
+      drive: [['#3d5b61', '#547273', '#7f8b7e', '#ab927e'], ['#1c342b', '#2d4a3b', '#53705a', '#a38f74'], ['#0f1e17', '#173024', '#2f4d39', '#86895f']]
+    }
+  };
+  const morningLayers = (l = look(), c = HILLS[l].morning) => [
+    hill('far', 431, .5, .05, { colors: c[0], grain: .16, gain: 1.15 }),
+    hill('mid', 593, .6, .02, { colors: c[1], grain: .2, gain: 1.2 }),
+    hill('right', 711, .5, .005, { colors: c[2], grain: .24, stroke: .5, gain: 1.1 }),
+    hill('front', 904, 1, 0, { colors: c[3], grain: .12, stroke: .3 })
+  ];
+
+  /* ---------- the drive home: tiling layers that pass at different speeds ---------- */
+  const road = (name, res, size, bottom, speed, rest) => ({
+    src: `assets/img/d_${name}.webp`, repeat: true,
+    place(w, h, st) {
+      const k = Math.max(h / 900, .72), s = size * k / res, lh = this._h * s;
+      return [-(st.progress * speed * 1000 * k + (st.drift || 0) * speed * k) - (rest.start || 0) * k, h - bottom * k - lh, s];
+    }, ...rest
+  });
+  const driveLayers = (l = look(), c = HILLS[l].drive) => [
+    road('far', .6, .66, 176, .16, { colors: c[0], grain: .3, gain: 1.35 }),
+    road('mid', .6, .62, 62, .42, { colors: c[1], grain: .34, stroke: .25, gain: 1.1 }),
+    /* one long street joined from four pictures, in three files; the curb is 96 px above the bottom edge */
+    { ...road('street1', 1, .45, 38, 1.1, { color: true, start: 60 }), src: [1, 2, 3].map(i => art('d_street' + i, l)) },
+    road('road', 1, .62, -34, 3.4, { colors: c[2], grain: .34, start: 120 })
+  ];
+
+  /* calm: how much the grain in the big pictures is eased, 0 to 1. js/adjust.js can change it, and the ground color. */
+  const KM = window.KM = Object.assign(window.KM || {}, { calm: .3, look, art, Scene, noise, halo, haloPicture, HALO, heroLayers, morningLayers, driveLayers });
+})();

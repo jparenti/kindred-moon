@@ -1,5 +1,5 @@
 """One cold color, one warm spot: recolors two pictures into six palettes for round four.
-fire-*: Josh's hills illustration. house-*: the round-three opening picture.
+fire-*: the brand's hills illustration. house-*: the round-three opening picture.
 usage: python onewarm.py OUT_DIR HILLS.png [moon]      (numpy, scipy, Pillow)"""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

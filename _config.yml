@@ -11,4 +11,5 @@ exclude:
   - round-2/childhood-memories/source
   - round-2/moon-in-ink/source
   - "round-3/*/README.md"
+  - "round-4/*/README.md"
   - round-3/childhood-memories/source
