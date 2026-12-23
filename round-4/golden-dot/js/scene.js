@@ -91,8 +91,12 @@
   }
 
   /* ---------- the theme ---------- */
-  const look = () => (document.documentElement.dataset.look === 'pine' ? 'pine' : 'dusk');
-  const art = (name, l = look()) => 'assets/img/' + (l === 'dusk' ? 'dusk/' : '') + name + '.webp';      // the pictures that come in both themes
+  /* Midjourney is Deep rose dusk with new pictures. PAINTED names the ones that are there so far, in
+     assets/img/midjourney/. Everything else in that theme still comes from Deep rose dusk. */
+  const PAINTED = ['o_sky', 'o_far', 'o_trees', 'o_front'];
+  const look = () => { const l = document.documentElement.dataset.look; return l === 'pine' || l === 'midjourney' ? l : 'dusk'; };
+  const base = l => (l === 'pine' ? 'pine' : 'dusk');
+  const art = (name, l = look()) => 'assets/img/' + (l === 'midjourney' && PAINTED.includes(name) ? 'midjourney/' : l === 'pine' ? '' : 'dusk/') + name + '.webp';      // the pictures that differ between the themes
 
   /* The light around the moon: the haze of the sky, a little brighter near the moon. It is wider than it is
      high, with long low wisps, so it never looks like a perfect circle of light, and it is laid down as
@@ -117,7 +121,7 @@
     }
     x.putImageData(im, 0, 0);
     const n = noise(); x = specks.getContext('2d'); im = x.createImageData(512, 512);
-    for (let i = 0; i < 512 * 512; i++) { SPECKS[lit].forEach((v, k) => { im.data[i * 4 + k] = v; }); im.data[i * 4 + 3] = Math.max(0, Math.min(255, 100 + (n[i * 4] - 127) * .92)); }
+    for (let i = 0; i < 512 * 512; i++) { SPECKS[base(lit)].forEach((v, k) => { im.data[i * 4 + k] = v; }); im.data[i * 4 + 3] = Math.max(0, Math.min(255, 100 + (n[i * 4] - 127) * .92)); }
     x.putImageData(im, 0, 0);
     return { haze, specks };
   }
@@ -210,13 +214,13 @@
     /* state: {scroll, progress, drift, moonX} */
     draw(state) {
       if (!this.ready || !this.w) return;
-      const gl = this.gl, u = this.u, r = this.r, o = this.opts, W = this.canvas.width, H = this.canvas.height;
+      const gl = this.gl, u = this.u, r = this.r, o = this.opts, W = this.canvas.width, H = this.canvas.height, fade = typeof o.fade === 'function' ? o.fade() : o.fade || 0;
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(u.uRes, W, H);
       gl.uniform1f(u.uGrain, r > 1.4 ? Math.max(1, Math.round(r * .7)) : 1);
       gl.uniform3fv(u.uGround, hex(KM.ground || o.ground));
       gl.uniform1f(u.uCalm, KM.calm);
-      gl.uniform2f(u.uFade, (this.h - (o.fade || 0)) * r, this.h * r + 1);
+      gl.uniform2f(u.uFade, (this.h - fade) * r, this.h * r + 1);
       gl.uniform4f(u.uMoon, (state.moonX || 0) * r, 0, W * (this.w < 700 ? .8 : .42), o.moonlight || 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.noiseTex);
       gl.activeTexture(gl.TEXTURE0);
@@ -244,18 +248,21 @@
     }
   }
 
-  /* ---------- the opening: one picture (2944 x 1648) in three layers ---------- */
+  /* ---------- the opening: one picture (2944 x 1648) in three layers; Midjourney's has the same size and its own pieces ---------- */
   const OPEN = { w: 2944, h: 1648, res: .82 };
-  const openScale = w => Math.max(w / OPEN.w, .0006 * innerHeight);        // --open in site.css is the same number
-  const narrow = matchMedia('(max-width: 1000px)'), openFocus = () => (narrow.matches ? .9 : .6);      // and this is --open-x
-  const opening = (name, x0, y0, lag, l) => ({
+  const narrow = matchMedia('(max-width: 1000px)');
+  const openScale = (w, l) => Math.max(w / OPEN.w, (l === 'midjourney' && narrow.matches ? .0005 : .0006) * innerHeight);        // --open in site.css is the same number
+  const openFocus = l => (l === 'midjourney' ? .86 : narrow.matches ? .9 : .6);      // and this is --open-x
+  const opening = l => ([name, x0, y0, lag]) => ({
     src: art('o_' + name, l), color: true,
     place(w, h, st) {
-      const s = openScale(w);
-      return [(w - OPEN.w * s) * openFocus() + x0 * s, h - OPEN.h * s + y0 * s + (st.scroll || 0) * lag, s / OPEN.res];
+      const s = openScale(w, l);
+      return [(w - OPEN.w * s) * openFocus(l) + x0 * s, h - OPEN.h * s + y0 * s + (st.scroll || 0) * lag, s / OPEN.res];
     }
   });
-  const heroLayers = l => [opening('far', 0, 856, .11, l), opening('trees', 920, 696, .035, l), opening('front', 0, 1000, 0, l)];
+  const PIECES = [['far', 0, 856, .11], ['trees', 920, 696, .035], ['front', 0, 1000, 0]];
+  const PAINTED_PIECES = [['far', 0, 962, .08], ['trees', 971, 477, .03], ['front', 0, 958, 0]];      // source/midjourney.py prints these places
+  const heroLayers = (l = look()) => (l === 'midjourney' ? PAINTED_PIECES : PIECES).map(opening(l));
 
   /* ---------- the hills from the brand illustration (2632 x 1475 art pixels) ---------- */
   const ART = { w: 2632, h: 1475 };
@@ -280,7 +287,7 @@
       drive: [['#3d5b61', '#547273', '#7f8b7e', '#ab927e'], ['#1c342b', '#2d4a3b', '#53705a', '#a38f74'], ['#0f1e17', '#173024', '#2f4d39', '#86895f']]
     }
   };
-  const morningLayers = (l = look(), c = HILLS[l].morning) => [
+  const morningLayers = (l = look(), c = HILLS[base(l)].morning) => [
     hill('far', 431, .5, .05, { colors: c[0], grain: .16, gain: 1.15 }),
     hill('mid', 593, .6, .02, { colors: c[1], grain: .2, gain: 1.2 }),
     hill('right', 711, .5, .005, { colors: c[2], grain: .24, stroke: .5, gain: 1.1 }),
@@ -295,7 +302,7 @@
       return [-(st.progress * speed * 1000 * k + (st.drift || 0) * speed * k) - (rest.start || 0) * k, h - bottom * k - lh, s];
     }, ...rest
   });
-  const driveLayers = (l = look(), c = HILLS[l].drive) => [
+  const driveLayers = (l = look(), c = HILLS[base(l)].drive) => [
     road('far', .6, .66, 176, .16, { colors: c[0], grain: .3, gain: 1.35 }),
     road('mid', .6, .62, 62, .42, { colors: c[1], grain: .34, stroke: .25, gain: 1.1 }),
     /* one long street joined from four pictures, in three files; the curb is 96 px above the bottom edge */

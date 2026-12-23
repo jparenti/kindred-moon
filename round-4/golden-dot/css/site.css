@@ -7,9 +7,9 @@
    sized to take up the same width. Once a web license is bought, add its @font-face rules
    with the family name "Season Mix" and nothing else has to change.
 
-   There are two themes, picked by data-look on <html>: "dusk" (Deep rose dusk, the standard one) and
-   "pine" (Muted pine, from round three). The rules below are Muted pine. Everything Deep rose dusk
-   changes is together at the end of this file. */
+   There are three themes, picked by data-look on <html>: "dusk" (Deep rose dusk, the standard one),
+   "midjourney" (the same, with new pictures from Midjourney) and "pine" (Muted pine, from round three). The rules
+   below are Muted pine. What the other two change is together at the end of this file. */
 
 @font-face { font-family: "Hedvig KM"; src: url("../assets/fonts/hedvig-letters-serif.woff2") format("woff2"); font-weight: 400; size-adjust: 92.7%; font-display: swap; }
 @font-face { font-family: "Geist KM"; src: url("../assets/fonts/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
@@ -423,7 +423,7 @@ textarea { resize: vertical; min-height: 128px; }
    Dusky blue at the top of the sky, deep rose above the hills, forest green land, and amber light. The blue
    and the rose meet in a gray, so there is no purple. The pictures for it are in assets/img/dusk/, and the
    colors of the hills are in js/scene.js. */
-[data-look="dusk"] {
+:root:not([data-look="pine"]) {
   --ink: #17291f;
   --dusk: #3b5873;
   --wall: #263a26;
@@ -434,14 +434,32 @@ textarea { resize: vertical; min-height: 128px; }
   --sky-moon: url("../assets/img/dusk/moon.webp");
   --still-night: url("../assets/img/dusk/still-night.webp"); --still-morning: url("../assets/img/dusk/still-morning.webp"); --still-drive: url("../assets/img/dusk/still-drive.webp");
 }
-[data-look="dusk"] :is(.hero, .drive) .sky { background: linear-gradient(#3b5873, #47667f calc(var(--land) * .3), #526c80 calc(var(--land) * .54), #63717a calc(var(--land) * .70), #997f76 calc(var(--land) * .80), #b5736a calc(var(--land) * .88), #857a70 calc(var(--land) * .95), #4a6470 calc(var(--land))); }      /* --land is where the sky meets the hills */
-[data-look="dusk"] .hero .sky { --land: (100% - 690 * var(--open)); }
-[data-look="dusk"] .hero .sky::before { content: none; }
-[data-look="dusk"] .drive .sky { --land: 63%; }
-[data-look="dusk"]:is(.still, :not(.js)) .drive > .drive-copy { background: var(--dusk); }
-[data-look="dusk"] .contact { background: #eee0d6; }
-[data-look="dusk"] .contact .sky { background: linear-gradient(var(--paper), #e0e7e9 26%, #eee2d9 60%, #f0c6b5 calc(100% - 960 * var(--art))); }
+:root:not([data-look="pine"]) :is(.hero, .drive) .sky { background: linear-gradient(#3b5873, #47667f calc(var(--land) * .3), #526c80 calc(var(--land) * .54), #63717a calc(var(--land) * .70), #997f76 calc(var(--land) * .80), #b5736a calc(var(--land) * .88), #857a70 calc(var(--land) * .95), #4a6470 calc(var(--land))); }      /* --land is where the sky meets the hills */
+:root:not([data-look="pine"]) .hero .sky { --land: (100% - 690 * var(--open)); }
+:root:not([data-look="pine"]) .hero .sky::before { content: none; }
+:root:not([data-look="pine"]) .drive .sky { --land: 63%; }
+:root:not([data-look="pine"]):is(.still, :not(.js)) .drive > .drive-copy { background: #3b5873; }
+:root:not([data-look="pine"]) .contact { background: #eee0d6; }
+:root:not([data-look="pine"]) .contact .sky { background: linear-gradient(var(--paper), #e0e7e9 26%, #eee2d9 60%, #f0c6b5 calc(100% - 960 * var(--art))); }
 @media (max-width: 1000px) {
-  [data-look="dusk"] { --shade-a: 1; }
-  [data-look="dusk"] .room { --wall: #2d4030; }
+  :root:not([data-look="pine"]) { --shade-a: 1; }
+  :root:not([data-look="pine"]) .room { --wall: #2d4030; }
 }
+
+/* ---------- Midjourney ----------
+   Deep rose dusk, with a new picture at the top of the page. source/midjourney.py cuts it into pieces. */
+:root[data-look="midjourney"] {
+  --dusk: #3a545d;
+  --open-x: .86;
+  --shade: 66 82 86;
+  --still-night: url("../assets/img/midjourney/still-night.webp");
+}
+:root[data-look="midjourney"] .hero { --open-x: .86; }
+:root[data-look="midjourney"] .hero .sky { background: var(--dusk); }
+/* the painted sky: 1000 rows of the 816 in the picture. 360 are above it, and it stops 176 short of the bottom, behind the hills */
+:root[data-look="midjourney"] .hero .sky::before { content: ""; bottom: calc(356 * var(--open)); height: calc(2022 * var(--open)); background-image: url("../assets/img/midjourney/o_sky.webp"); -webkit-mask-image: linear-gradient(transparent, #000 8%); mask-image: linear-gradient(transparent, #000 8%); }
+:root[data-look="midjourney"] .hero .sky::after { opacity: calc(var(--sky-grain) * .35); }
+/* on small screens the picture is a little smaller, so the whole house fits and the moon clears the pines */
+@media (max-width: 1000px) { :root[data-look="midjourney"] { --open: max(100vw / 2944, .05svh); } }
+@media (min-width: 681px) and (max-width: 1000px) { :root[data-look="midjourney"] .hero { height: calc(clamp(116px, 17svh, 190px) + 3.03 * var(--h1) + 150px + 900 * var(--open)); } }
+@media (max-width: 680px) { :root[data-look="midjourney"] .hero { height: 112svh; } }

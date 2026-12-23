@@ -1,4 +1,4 @@
-/* The Adjust panel: flip between the two themes, and try type sizes, spacing, fonts, colors, tint and
+/* The Adjust panel: flip between the themes, and try type sizes, spacing, fonts, colors, tint and
    grain on the real page.
    It is only a tool for the design round. To remove it, delete its <script> line in index.html and this
    file. Nothing else depends on it.
@@ -43,9 +43,9 @@
   document.body.appendChild(probe);
 
   /* ---------- the settings: only what differs from the site is stored ---------- */
-  const THEMES = { dusk: 'Deep rose dusk', pine: 'Muted pine' };
+  const THEMES = { dusk: 'Deep rose dusk', midjourney: 'Midjourney', pine: 'Muted pine' };
   const themed = k => /^(--|tint|grain)/.test(k);
-  let look = KM.look(), store = { type: {}, dusk: {}, pine: {} };
+  let look = KM.look(), store = { type: {}, dusk: {}, midjourney: {}, pine: {} };
   try { store = { ...store, ...JSON.parse(localStorage.getItem(KEY)) }; } catch (e) { /* private window, or storage is off */ }
   let set = { ...store.type, ...store[look] };
   const remember = () => {
@@ -130,8 +130,8 @@
     .one b { font-weight: 600; }
     .one .row { grid-template-columns: 80px 1fr 58px; }
     .one .row.wide { grid-template-columns: 80px 1fr; }
-    .themes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: #111613; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); }
-    .themes button { display: grid; justify-items: start; gap: 7px; padding: 7px 7px 8px; background: none; border-radius: 9px; }
+    .themes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: #111613; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); }
+    .themes button { display: grid; align-content: start; justify-items: start; gap: 7px; padding: 6px 6px 8px; background: none; border-radius: 9px; text-align: left; line-height: 1.25; }
     .themes button:hover { background: rgb(255 255 255 / .07); }
     .themes button[aria-checked=true] { background: rgb(229 193 124 / .2); box-shadow: inset 0 0 0 1.5px #e5c17c; }
     .themes i { display: block; width: 100%; height: 44px; border-radius: 5px; }
@@ -181,7 +181,7 @@
   }
 
   /* theme */
-  const PREVIEW = { dusk: 'linear-gradient(#3b5873, #5b7485 30%, #a68879 48%, #b5736a 58%, #4a6470 66%, #1f3a2c 67%, #17291f)', pine: 'linear-gradient(#465944, #52664e 42%, #a08a6c 56%, #cf8a68 65%, #3a4a3e 67%, #222e27)' };
+  const PREVIEW = { midjourney: 'linear-gradient(#405a62, #56686a 28%, #93735f 48%, #c97a64 62%, #5e6a55 66%, #1d2c20 72%, #141c15)', dusk: 'linear-gradient(#3b5873, #5b7485 30%, #a68879 48%, #b5736a 58%, #4a6470 66%, #1f3a2c 67%, #17291f)', pine: 'linear-gradient(#465944, #52664e 42%, #a08a6c 56%, #cf8a68 65%, #3a4a3e 67%, #222e27)' };
   el('<h3 id="theme">Theme</h3>', box);
   const themes = el('<div class="themes" role="radiogroup" aria-labelledby="theme"></div>', box);
   Object.entries(THEMES).forEach(([k, name]) => {
@@ -196,7 +196,7 @@
     const b = themes.children[Object.keys(THEMES).indexOf(to)];
     [...themes.children].forEach(c => c.removeAttribute('aria-busy')); b.setAttribute('aria-busy', true);
     let done = false; try { done = await KM.setLook(to); } catch (e) { done = null; }
-    if (done === false) return;      // the other one was picked while this one was loading
+    if (done === false) return;      // another one was picked while this one was loading
     b.removeAttribute('aria-busy'); if (done === null) return;
     remember(); look = to; set = { ...store.type, ...store[look] };
     learn(); apply(); build(); draw();

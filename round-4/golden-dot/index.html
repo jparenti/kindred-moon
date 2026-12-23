@@ -16,8 +16,8 @@
 <link rel="stylesheet" href="css/site.css">
 <script>
   document.documentElement.classList.add('js');
-  /* the theme: dusk (Deep rose dusk) or pine (Muted pine). The Adjust panel switches it, and ?look=pine in the address opens it. */
-  try { const look = new URLSearchParams(location.search).get('look') || localStorage.getItem('golden-dot-look'); if (look === 'pine') document.documentElement.dataset.look = look; } catch (e) { /* storage is off: the standard theme */ }
+  /* the theme: dusk (Deep rose dusk), midjourney or pine (Muted pine). The Adjust panel switches it, and ?look=pine in the address opens it. */
+  try { const look = new URLSearchParams(location.search).get('look') || localStorage.getItem('golden-dot-look'); if (look === 'pine' || look === 'midjourney') document.documentElement.dataset.look = look; } catch (e) { /* storage is off: the standard theme */ }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('still');
 </script>
 </head>
