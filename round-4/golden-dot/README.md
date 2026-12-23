@@ -31,4 +31,6 @@ python plates.py ../assets/img                           # backgrounds of the sm
 node stills.js http://localhost:8000/round-4/golden-dot/ ../assets/img   # for browsers without WebGL
 ```
 
-The other files in `source/` are color tests and the style references for the Midjourney prompts: `dusk-*`, `light-*` and `one-*`.
+`deep-*.jpg` are the style references for the Deep rose dusk Midjourney prompts, moon included. `deep_refs.py` makes them from the site's own pictures, so make them again if the pictures change a lot.
+
+The other files in `source/` are earlier color tests and their style references: `dusk-*`, `light-*` and `one-*`.
