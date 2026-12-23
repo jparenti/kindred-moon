@@ -1,5 +1,5 @@
 """Pink and blue dusk skies over dark green land, with warm lights: recolors the round-three pictures for round four.
-The skies follow Josh's four photos; the blue and the pink meet in a neutral gray, never in purple.
+The skies follow four reference photos; the blue and the pink meet in a neutral gray, never in purple.
 usage: python dusk.py OUT_DIR PICTURES_DIR [moon]      (numpy, scipy, opencv, Pillow; PICTURES_DIR holds teens.png and families.png)"""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
