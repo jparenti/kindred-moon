@@ -98,7 +98,7 @@
   /* the opening first, and the other two once it is there */
   const LAYERS = { hero: KM.heroLayers, drive: KM.driveLayers, morning: KM.morningLayers };
   const ink = () => getComputedStyle(root).getPropertyValue('--ink').trim();
-  setup('hero', { layers: KM.heroLayers(), ground: ink(), fade: () => (KM.look() === 'midjourney' && innerWidth <= 1000 ? 96 : 170) }).then(() => {
+  setup('hero', { layers: KM.heroLayers(), ground: ink(), fade: 170 }).then(() => {
     rise();
     setup('drive', { layers: KM.driveLayers(), ground: ink(), fade: 130, moonlight: .25 });
     setup('morning', { layers: KM.morningLayers(), ground: ink(), fade: 200 });
@@ -113,7 +113,7 @@
   let turn = 0;
   KM.setLook = async look => {
     const me = ++turn, ready = Object.entries(scenes).filter(([, s]) => s.ready);
-    const names = both.filter(({ e }) => e.complete && e.naturalWidth).map(({ name }) => name).concat(look === 'dusk' ? [] : 'o_sky');      // Deep rose dusk has no picture of the sky, only a gradient
+    const names = both.filter(({ e }) => e.complete && e.naturalWidth).map(({ name }) => name).concat(look === 'pine' ? 'o_sky' : []);      // the other skies are gradients
     const near = names.map(name => { const i = new Image(); i.src = KM.art(name, look); return i.decode().catch(() => {}); });
     const show = await Promise.all([...ready.map(([n, s]) => s.load(LAYERS[n](look))), KM.scenes.change(look), ...near]);
     if (me !== turn) return false;

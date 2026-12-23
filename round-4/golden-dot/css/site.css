@@ -447,19 +447,5 @@ textarea { resize: vertical; min-height: 128px; }
 }
 
 /* ---------- Midjourney ----------
-   Deep rose dusk, with a new picture at the top of the page. source/midjourney.py cuts it into pieces. */
-:root[data-look="midjourney"] {
-  --dusk: #3a545d;
-  --open-x: .86;
-  --shade: 66 82 86;
-  --still-night: url("../assets/img/midjourney/still-night.webp");
-}
-:root[data-look="midjourney"] .hero { --open-x: .86; }
-:root[data-look="midjourney"] .hero .sky { background: var(--dusk); }
-/* the painted sky: 1000 rows of the 816 in the picture. 360 are above it, and it stops 176 short of the bottom, behind the hills */
-:root[data-look="midjourney"] .hero .sky::before { content: ""; bottom: calc(356 * var(--open)); height: calc(2022 * var(--open)); background-image: url("../assets/img/midjourney/o_sky.webp"); -webkit-mask-image: linear-gradient(transparent, #000 8%); mask-image: linear-gradient(transparent, #000 8%); }
-:root[data-look="midjourney"] .hero .sky::after { opacity: calc(var(--sky-grain) * .35); }
-/* on small screens the picture is a little smaller, so the whole house fits and the moon clears the pines */
-@media (max-width: 1000px) { :root[data-look="midjourney"] { --open: max(100vw / 2944, .05svh); } }
-@media (min-width: 681px) and (max-width: 1000px) { :root[data-look="midjourney"] .hero { height: calc(clamp(116px, 17svh, 190px) + 3.03 * var(--h1) + 150px + 900 * var(--open)); } }
-@media (max-width: 680px) { :root[data-look="midjourney"] .hero { height: 112svh; } }
+   Deep rose dusk, with a new picture at the top of the page. source/combine.py makes it. */
+:root[data-look="midjourney"] { --still-night: url("../assets/img/midjourney/still-night.webp"); }

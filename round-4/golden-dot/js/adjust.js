@@ -181,7 +181,7 @@
   }
 
   /* theme */
-  const PREVIEW = { midjourney: 'linear-gradient(#405a62, #56686a 28%, #93735f 48%, #c97a64 62%, #5e6a55 66%, #1d2c20 72%, #141c15)', dusk: 'linear-gradient(#3b5873, #5b7485 30%, #a68879 48%, #b5736a 58%, #4a6470 66%, #1f3a2c 67%, #17291f)', pine: 'linear-gradient(#465944, #52664e 42%, #a08a6c 56%, #cf8a68 65%, #3a4a3e 67%, #222e27)' };
+  const PREVIEW = { midjourney: 'linear-gradient(#ffc987, #ffc987) 78% 80% / 9% 13% no-repeat, linear-gradient(#3b5873, #5b7485 30%, #a68879 48%, #b5736a 58%, #1f3a2c 60%, #17291f)', dusk: 'linear-gradient(#3b5873, #5b7485 30%, #a68879 48%, #b5736a 58%, #4a6470 66%, #1f3a2c 67%, #17291f)', pine: 'linear-gradient(#465944, #52664e 42%, #a08a6c 56%, #cf8a68 65%, #3a4a3e 67%, #222e27)' };
   el('<h3 id="theme">Theme</h3>', box);
   const themes = el('<div class="themes" role="radiogroup" aria-labelledby="theme"></div>', box);
   Object.entries(THEMES).forEach(([k, name]) => {

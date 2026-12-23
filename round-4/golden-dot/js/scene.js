@@ -93,7 +93,7 @@
   /* ---------- the theme ---------- */
   /* Midjourney is Deep rose dusk with new pictures. PAINTED names the ones that are there so far, in
      assets/img/midjourney/. Everything else in that theme still comes from Deep rose dusk. */
-  const PAINTED = ['o_sky', 'o_far', 'o_trees', 'o_front'];
+  const PAINTED = ['o_trees', 'o_front'];
   const look = () => { const l = document.documentElement.dataset.look; return l === 'pine' || l === 'midjourney' ? l : 'dusk'; };
   const base = l => (l === 'pine' ? 'pine' : 'dusk');
   const art = (name, l = look()) => 'assets/img/' + (l === 'midjourney' && PAINTED.includes(name) ? 'midjourney/' : l === 'pine' ? '' : 'dusk/') + name + '.webp';      // the pictures that differ between the themes
@@ -214,7 +214,7 @@
     /* state: {scroll, progress, drift, moonX} */
     draw(state) {
       if (!this.ready || !this.w) return;
-      const gl = this.gl, u = this.u, r = this.r, o = this.opts, W = this.canvas.width, H = this.canvas.height, fade = typeof o.fade === 'function' ? o.fade() : o.fade || 0;
+      const gl = this.gl, u = this.u, r = this.r, o = this.opts, W = this.canvas.width, H = this.canvas.height, fade = o.fade || 0;
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(u.uRes, W, H);
       gl.uniform1f(u.uGrain, r > 1.4 ? Math.max(1, Math.round(r * .7)) : 1);
@@ -248,21 +248,20 @@
     }
   }
 
-  /* ---------- the opening: one picture (2944 x 1648) in three layers; Midjourney's has the same size and its own pieces ---------- */
+  /* ---------- the opening: one picture (2944 x 1648) in three layers ---------- */
   const OPEN = { w: 2944, h: 1648, res: .82 };
   const narrow = matchMedia('(max-width: 1000px)');
-  const openScale = (w, l) => Math.max(w / OPEN.w, (l === 'midjourney' && narrow.matches ? .0005 : .0006) * innerHeight);        // --open in site.css is the same number
-  const openFocus = l => (l === 'midjourney' ? .86 : narrow.matches ? .9 : .6);      // and this is --open-x
+  const openScale = w => Math.max(w / OPEN.w, .0006 * innerHeight);        // --open in site.css is the same number
+  const openFocus = () => (narrow.matches ? .9 : .6);      // and this is --open-x
   const opening = l => ([name, x0, y0, lag]) => ({
     src: art('o_' + name, l), color: true,
     place(w, h, st) {
-      const s = openScale(w, l);
-      return [(w - OPEN.w * s) * openFocus(l) + x0 * s, h - OPEN.h * s + y0 * s + (st.scroll || 0) * lag, s / OPEN.res];
+      const s = openScale(w);
+      return [(w - OPEN.w * s) * openFocus() + x0 * s, h - OPEN.h * s + y0 * s + (st.scroll || 0) * lag, s / OPEN.res];
     }
   });
-  const PIECES = [['far', 0, 856, .11], ['trees', 920, 696, .035], ['front', 0, 1000, 0]];
-  const PAINTED_PIECES = [['far', 0, 962, .08], ['trees', 971, 477, .03], ['front', 0, 958, 0]];      // source/midjourney.py prints these places
-  const heroLayers = (l = look()) => (l === 'midjourney' ? PAINTED_PIECES : PIECES).map(opening(l));
+  const PIECES = l => [['far', 0, 856, .11], ['trees', 920, l === 'midjourney' ? 640 : 696, .035], ['front', 0, 1000, 0]];      // Midjourney's pines are cut a little higher, so their tips are whole
+  const heroLayers = (l = look()) => PIECES(l).map(opening(l));
 
   /* ---------- the hills from the brand illustration (2632 x 1475 art pixels) ---------- */
   const ART = { w: 2632, h: 1475 };
