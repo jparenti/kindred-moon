@@ -91,17 +91,20 @@
   }
 
   /* ---------- the theme ---------- */
-  /* Midjourney is Deep rose dusk with new pictures. PAINTED names the ones that are there so far, in
-     assets/img/midjourney/. Everything else in that theme still comes from Deep rose dusk. */
-  const PAINTED = ['o_far', 'o_ridge', 'o_pines', 'o_lawn'];
-  const look = () => { const l = document.documentElement.dataset.look; return l === 'pine' || l === 'midjourney' ? l : 'dusk'; };
+  /* "new" and "midjourney" are Deep rose dusk with pictures from Midjourney: the new set and the one before it.
+     PAINTED names the pictures each of them has, in the folder with its name. Everything else in those themes still
+     comes from Deep rose dusk. */
+  const OPENING = ['o_far', 'o_ridge', 'o_pines', 'o_lawn'];
+  const PAINTED = { new: [...OPENING, 'moon', 'glow', 'd_street1', 'd_street2', 'd_street3', 'h_far', 'h_left', 'h_pines', 'h_meadow'], midjourney: OPENING };
+  const look = () => { const l = document.documentElement.dataset.look; return l === 'pine' || l === 'dusk' || l === 'midjourney' ? l : 'new'; };
   const base = l => (l === 'pine' ? 'pine' : 'dusk');
-  const art = (name, l = look()) => 'assets/img/' + (l === 'midjourney' && PAINTED.includes(name) ? 'midjourney/' : l === 'pine' ? '' : 'dusk/') + name + '.webp';      // the pictures that differ between the themes
+  const art = (name, l = look()) => 'assets/img/' + ((PAINTED[l] || []).includes(name) ? l + '/' : l === 'pine' ? '' : 'dusk/') + name + '.webp';      // the pictures that differ between the themes
 
   /* The light around the moon: the haze of the sky, a little brighter near the moon. It is wider than it is
      high, with long low wisps, so it never looks like a perfect circle of light, and it is laid down as
-     speckles of the same size as the grain of the sky. HALO is its width in moons, as in site.css. */
-  const HALO = 4.4;
+     speckles of the same size as the grain of the sky. HALO is its width in moons, as in site.css.
+     The moon of the new set has its own light, a picture that is GLOW moons wide. */
+  const HALO = 4.4, GLOW = 2.18;
   const sheet = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
   const SPECKS = { pine: [208, 204, 156], dusk: [236, 212, 186] };
   let haze, specks, lit;
@@ -125,8 +128,9 @@
     x.putImageData(im, 0, 0);
     return { haze, specks };
   }
-  /* the same light as one picture, for the small scenes */
-  function haloPicture() {
+  /* the same light as one picture, for the small scenes. own is the light of the new moon */
+  function haloPicture(own) {
+    if (own) { const c = sheet(1000), n = 1000 * GLOW / HALO, x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(own, (1000 - n) / 2, (1000 - n) / 2, n, n); return c; }
     const h = halo(), c = sheet(640), x = c.getContext('2d');
     x.scale(.7, .7); x.fillStyle = x.createPattern(h.specks, 'repeat'); x.fillRect(0, 0, 915, 915); x.setTransform(1, 0, 0, 1, 0, 0);
     x.globalCompositeOperation = 'destination-in'; x.imageSmoothingQuality = 'high'; x.drawImage(h.haze, 0, 0, 640, 640);
@@ -249,18 +253,18 @@
   }
 
   /* ---------- the opening: one picture (2944 x 1648) in three or four layers ---------- */
-  const OPEN = { w: 2944, h: 1648, res: .82 };
+  const OPEN = { w: 2944, h: 1648, res: { new: 1.1 } }, valley = l => l === 'new' || l === 'midjourney';
   const narrow = matchMedia('(max-width: 1000px)');
-  const openScale = (w, l) => Math.max(w / OPEN.w, (l === 'midjourney' && narrow.matches ? .00047 : .0006) * innerHeight);        // --open in site.css is the same number
-  const openFocus = l => (l === 'midjourney' ? (narrow.matches ? .93 : .85) : narrow.matches ? .9 : .6);      // and this is --open-x
+  const openScale = (w, l) => Math.max(w / OPEN.w, (valley(l) && narrow.matches ? .00047 : .0006) * innerHeight);        // --open in site.css is the same number
+  const openFocus = l => (valley(l) ? (narrow.matches ? .93 : .85) : narrow.matches ? .9 : .6);      // and this is --open-x
   const opening = l => ([name, x0, y0, lag]) => ({
     src: art('o_' + name, l), color: true,
     place(w, h, st) {
       const s = openScale(w, l);
-      return [(w - OPEN.w * s) * openFocus(l) + x0 * s, h - OPEN.h * s + y0 * s + (st.scroll || 0) * lag, s / OPEN.res];
+      return [(w - OPEN.w * s) * openFocus(l) + x0 * s, h - OPEN.h * s + y0 * s + (st.scroll || 0) * lag, s / (OPEN.res[l] || .82)];
     }
   });
-  const PIECES = l => (l === 'midjourney'      // name, place in the picture, and how much slower it moves than the page
+  const PIECES = l => (valley(l)      // name, place in the picture, and how much slower it moves than the page
     ? [['far', 200, 950, .1], ['ridge', 650, 1100, .065], ['pines', 1050, 350, .035], ['lawn', 0, 900, 0]]
     : [['far', 0, 856, .11], ['trees', 920, 696, .035], ['front', 0, 1000, 0]]);
   const heroLayers = (l = look()) => PIECES(l).map(opening(l));
@@ -288,8 +292,17 @@
       drive: [['#3d5b61', '#547273', '#7f8b7e', '#ab927e'], ['#1c342b', '#2d4a3b', '#53705a', '#a38f74'], ['#0f1e17', '#173024', '#2f4d39', '#86895f']]
     }
   };
-  const morningLayers = (l = look(), c = HILLS[base(l)].morning) => [
-    hill('far', 431, .5, .05, { colors: c[0], grain: .16, gain: 1.15 }),
+  /* the morning valley of the new set, from source/morning.py. It is painted 1456 px wide and saved 1.6 times as large, and it
+     stands a little lower, so that its lit meadow is where the front hill is in the other one. [name, place, how much slower] */
+  const VALLEY = [['far', 0, 100, .045], ['left', 0, 270, .02], ['pines', 680, 90, .012], ['meadow', 0, 505, 0]], LOWER = 120;
+  const valleyLayers = l => VALLEY.map(([name, x0, y0, lag]) => ({
+    src: art('h_' + name, l), color: true,
+    place(w, h, st) {
+      const s = artScale(w), k = ART.w / 1456 * s;
+      return [(w - ART.w * s) * (w < 700 ? .54 : .6) + x0 * k, h - (ART.h - LOWER) * s + y0 * k + (st.scroll || 0) * lag, k / 1.6];
+    }
+  }));
+  const morningLayers = (l = look(), c = HILLS[base(l)].morning) => l === 'new' ? valleyLayers(l) : [    hill('far', 431, .5, .05, { colors: c[0], grain: .16, gain: 1.15 }),
     hill('mid', 593, .6, .02, { colors: c[1], grain: .2, gain: 1.2 }),
     hill('right', 711, .5, .005, { colors: c[2], grain: .24, stroke: .5, gain: 1.1 }),
     hill('front', 904, 1, 0, { colors: c[3], grain: .12, stroke: .3 })
@@ -312,5 +325,5 @@
   ];
 
   /* calm: how much the grain in the big pictures is eased, 0 to 1. js/adjust.js can change it, and the ground color. */
-  const KM = window.KM = Object.assign(window.KM || {}, { calm: .3, look, art, Scene, noise, halo, haloPicture, HALO, heroLayers, morningLayers, driveLayers });
+  const KM = window.KM = Object.assign(window.KM || {}, { calm: .3, look, art, Scene, noise, halo, haloPicture, HALO, own: l => (PAINTED[l] || []).includes('glow'), heroLayers, morningLayers, driveLayers });
 })();

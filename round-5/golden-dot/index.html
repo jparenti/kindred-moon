@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-look="dusk">
+<html lang="en" data-look="new">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,10 +16,10 @@
 <link rel="stylesheet" href="css/site.css">
 <script>
   document.documentElement.classList.add('js');
-  /* the theme: dusk (Deep rose dusk), midjourney or pine (Muted pine). The Adjust panel switches it, and ?look=pine in the address opens it. */
-  try { const look = new URLSearchParams(location.search).get('look') || localStorage.getItem('golden-dot-look'); if (look === 'pine' || look === 'midjourney') document.documentElement.dataset.look = look; } catch (e) { /* storage is off: the standard theme */ }
-  /* the headline font: Season Mix, or Sentient with ?font=sentient or from the Adjust panel */
-  try { const font = new URLSearchParams(location.search).get('font') || (JSON.parse(localStorage.getItem('golden-dot-5-adjust') || '{}').type || {}).face; if (font === 'sentient') document.documentElement.dataset.face = font; } catch (e) { /* storage is off: the standard font */ }
+  /* the pictures: new (the newest set), midjourney (the set before it), dusk (Deep rose dusk) or pine (Muted pine). The Adjust panel switches them, and ?look=midjourney in the address opens the previous set. */
+  try { const look = new URLSearchParams(location.search).get('look') || localStorage.getItem('golden-dot-5b-look'); if (['midjourney', 'dusk', 'pine'].includes(look)) document.documentElement.dataset.look = look; } catch (e) { /* storage is off: the standard set */ }
+  /* the headline font: Hedvig Letters Serif, or ?font=season and ?font=sentient, or from the Adjust panel */
+  try { const font = new URLSearchParams(location.search).get('font') || (JSON.parse(localStorage.getItem('golden-dot-5b-adjust') || '{}').type || {}).face; if (font === 'season' || font === 'sentient') document.documentElement.dataset.face = font; } catch (e) { /* storage is off: the standard font */ }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('still');
 </script>
 </head>
@@ -61,7 +61,7 @@
   </section>
 
   <section class="statement" data-theme="ink">
-    <p>I help families through the stretch where everyone is changing at once: new independence, new worries, and a lot of love that&rsquo;s hard to say out&nbsp;loud<i class="slot slot-stop" data-slot="stop" data-arrive="edge" data-in=".52" data-out=".3"></i></p>
+    <p>I help families through the stretch where everyone is changing at once: new independence, new worries, and a lot of love that&rsquo;s hard to say out&nbsp;loud<i class="slot slot-stop" data-slot="stop" data-in=".52" data-out=".3" data-print></i></p>
   </section>
 
   <!-- 2. Services -->
@@ -158,7 +158,7 @@
     <div class="wrap about-grid">
       <div class="faces">
         <div class="lens lens-face" data-lens>
-          <i class="slot" data-slot="face" data-in=".7" data-out=".22" data-leave="fall"></i>
+          <i class="slot" data-slot="face" data-in=".7" data-out=".22"></i>
           <img class="is-on" src="assets/img/francesca.webp" width="700" height="700" alt="Francesca Parenti smiling on a mustard-colored couch." loading="lazy">
         </div>
         <div class="dog"><img src="assets/img/francesca-and-dog.webp" width="640" height="640" alt="Francesca laughing with her arm around her brown and white dog, who is wearing a flowered bandana." loading="lazy"></div>
@@ -184,7 +184,9 @@
       </ol>
     </div>
     <div class="room-scene">
-      <picture><source media="(max-width: 1000px)" srcset="assets/img/dusk/room-s.webp"><img src="assets/img/dusk/room.webp" alt="An illustration of a room in the evening. Two armchairs, one green and one terracotta, face each other beside a lit lamp and a tall plant, with two steaming mugs on the table between them." loading="lazy"></picture>
+      <picture><source media="(max-width: 1000px)" srcset="assets/img/dusk/room-s-dark.webp"><img src="assets/img/dusk/room-dark.webp" alt="" loading="lazy"></picture>
+      <i class="slot slot-lamp" data-slot="lamp" data-behind data-in=".8" data-out=".4" data-late=".35" data-leave="scroll"></i>
+      <picture class="lit"><source media="(max-width: 1000px)" srcset="assets/img/dusk/room-s.webp"><img src="assets/img/dusk/room.webp" alt="An illustration of a room in the evening. Two armchairs, one green and one terracotta, face each other beside a lit lamp and a tall plant, with two steaming mugs on the table between them." loading="lazy"></picture>
       <span class="tag t-tea">Tea, always</span>
       <span class="tag t-plants">Great listener. I take better&nbsp;notes.</span>
     </div>
@@ -233,8 +235,8 @@
         <p class="fine">I can&rsquo;t watch this form around the clock. In a crisis, call or text <a href="tel:988">988</a>, or call <a href="tel:911">911</a> in an emergency.</p>
       </div>
       <form id="consult" novalidate>
-        <div class="field"><label for="f-name">Your name</label><input id="f-name" name="name" autocomplete="name" required><p class="err" id="e-name" hidden>Please add your name.</p></div>
-        <div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" required><p class="err" id="e-email" hidden>Please add an email I can write back to.</p></div>
+        <div class="field half"><label for="f-name">Your name</label><input id="f-name" name="name" autocomplete="name" required><p class="err" id="e-name" hidden>Please add your name.</p></div>
+        <div class="field half"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" required><p class="err" id="e-email" hidden>Please add an email I can write back to.</p></div>
         <fieldset class="field"><legend>Who is this for?</legend>
           <div class="chips">
             <label><input type="radio" name="who" value="me" checked><span>Me</span></label>
@@ -260,7 +262,7 @@
     <address>5226 Main St, Suite D1<br>Spring Hill, TN 37174<br>Telehealth across Tennessee</address>
     <nav aria-label="Footer"><a href="#services">Services</a><a href="#about">About</a><a href="#fees">Fees</a><a href="#contact">Reach out</a></nav>
   </div>
-  <div class="mega" aria-hidden="true"><svg viewBox="0 0 285 45"><use href="#logo"/></svg><i class="slot slot-mega" data-slot="mega" data-last="1"></i></div>
+  <div class="mega" aria-hidden="true"><svg viewBox="0 0 285 45"><use href="#logo"/></svg><i class="slot slot-mega" data-slot="mega" data-in=".9" data-rise></i></div>
 </footer>
 
 <div class="moon" aria-hidden="true"><i class="glow"></i><i class="disc"></i></div>

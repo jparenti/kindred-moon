@@ -1,7 +1,7 @@
-// node stills.js <address of this site> <img folder> [dusk | midjourney | pine]     saves still-night, still-morning and still-drive.webp
+// node stills.js <address of this site> <img folder> [new | midjourney | dusk | pine]     saves still-night, still-morning and still-drive.webp
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 (async () => {
-  const [site, out, look = 'dusk'] = process.argv.slice(2);
+  const [site, out, look = 'new'] = process.argv.slice(2);
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 2944, height: 1080 } });
   p.on('pageerror', e => console.log(e.message));

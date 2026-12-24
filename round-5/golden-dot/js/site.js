@@ -113,7 +113,7 @@
   let turn = 0;
   KM.setLook = async look => {
     const me = ++turn, ready = Object.entries(scenes).filter(([, s]) => s.ready);
-    const names = both.filter(({ e }) => e.complete && e.naturalWidth).map(({ name }) => name).concat(look === 'pine' ? 'o_sky' : []);      // the other skies are gradients
+    const names = both.filter(({ e }) => e.complete && e.naturalWidth).map(({ name }) => name).concat(look === 'pine' ? 'o_sky' : KM.own(look) ? 'glow' : []);      // the other skies are gradients
     const near = names.map(name => { const i = new Image(); i.src = KM.art(name, look); return i.decode().catch(() => {}); });
     const show = await Promise.all([...ready.map(([n, s]) => s.load(LAYERS[n](look))), KM.scenes.change(look), ...near]);
     if (me !== turn) return false;
@@ -145,28 +145,30 @@
 
   /* ---------- who I work with ---------- */
   const rows = $$('.row'), lens = $('.services .lens'), gold = $('.phase', lens);
-  /* The lit part of a moon, k = 0 (new) to 1 (full): the outer edge on one side, and a line between light
-     and dark that starts there, straightens at the half moon, and rounds out the other way. */
+  /* The lit part of a moon, k = 0 (new) to 1 (full) of its width: the outer edge on one side, and a line between
+     light and dark that starts there, straightens at the half moon, and rounds out the other way. The whole moon
+     leans over, as it does in the sky, so the light comes in from the lower right or the upper left. */
+  const LEAN = 27 * Math.PI / 180, lean = [Math.cos(LEAN), Math.sin(LEAN)];
   const phase = (k, dir) => {
-    const c = Math.cos(Math.PI * k), P = [];
-    for (let i = 0; i <= 32; i++) { const a = Math.PI * i / 32; P.push([50 + dir * 51 * Math.sin(a), 50 - 51 * Math.cos(a)]); }
-    for (let i = 32; i >= 0; i--) { const a = Math.PI * i / 32; P.push([50 + dir * 51 * c * Math.sin(a), 50 - 51 * Math.cos(a)]); }
-    return `polygon(${P.map(([x, y]) => x.toFixed(2) + '% ' + y.toFixed(2) + '%').join(',')})`;
+    const c = 1 - 2 * k, P = [];
+    for (let i = 0; i <= 32; i++) { const a = Math.PI * i / 32; P.push([dir * 51 * Math.sin(a), -51 * Math.cos(a)]); }
+    for (let i = 32; i >= 0; i--) { const a = Math.PI * i / 32; P.push([dir * 51 * c * Math.sin(a), -51 * Math.cos(a)]); }
+    return `polygon(${P.map(([x, y]) => (50 + x * lean[0] - y * lean[1]).toFixed(2) + '% ' + (50 + x * lean[1] + y * lean[0]).toFixed(2) + '%').join(',')})`;
   };
   let turning = null;
   const turnTo = (name, dir) => {
     if (turning) turning.end();
     const was = $('img.is-on', lens), next = $(`img[data-view="${name}"]`, lens);
     if (next === was) return;
-    const smooth = t => t * t * (3 - 2 * t), me = turning = {
+    const quick = t => 1 - Math.pow(2, -10 * clamp(t, 0, 1)), me = turning = {      // fast at first and long in slowing down, just like the circle in js/moon.js
       raf: 0, from: 0,
       end() { cancelAnimationFrame(me.raf); was.classList.remove('is-on'); next.classList.remove('is-next'); next.classList.add('is-on'); next.style.clipPath = ''; gold.style.display = 'none'; turning = null; },
       step(now) {
         if (turning !== me) return;
-        const t = clamp((now - (me.from = me.from || now)) / 1150, 0, 1);
+        const t = clamp((now - (me.from = me.from || now)) / 1000, 0, 1);
         if (t === 1) return me.end();
-        gold.style.clipPath = phase(smooth(clamp(t / .91, 0, 1)), dir);
-        next.style.clipPath = phase(smooth(clamp((t - .09) / .91, 0, 1)), dir);
+        gold.style.clipPath = phase(quick(t / .95), dir);
+        next.style.clipPath = phase(quick((t - .05) / .95), dir);
         me.raf = requestAnimationFrame(me.step);
       }
     };

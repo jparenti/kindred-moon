@@ -233,8 +233,9 @@
   /* ---------- drawing ---------- */
   const root = document.documentElement, still = root.classList.contains('still');
   let glow, shade, face, halo, shown;
-  const prepare = moon => {
-    halo = KM.haloPicture();
+  const light = l => (KM.own(l) ? pic(KM.art('glow', l)) : null);      // the new moon brings its own light
+  const prepare = (moon, own) => {
+    halo = KM.haloPicture(own);
     face = document.createElement('canvas'); face.width = face.height = 300; const x = face.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(moon, 0, 0, 300, 300);
     if (glow) return;
     glow = document.createElement('canvas'); glow.width = glow.height = 128; const g = glow.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -285,8 +286,8 @@
   const load = tile => {
     if (tile.loading) return; tile.loading = true;
     const S = scenes[tile.name], names = [ground(tile), ...S.needs];
-    Promise.all([pic(KM.art('moon')), ...names.map(pic)]).then(([moon, bg, ...rest]) => {
-      if (!face || shown !== KM.look()) { prepare(moon); shown = KM.look(); }
+    Promise.all([pic(KM.art('moon')), light(KM.look()), ...names.map(pic)]).then(([moon, own, bg, ...rest]) => {
+      if (!face || shown !== KM.look()) { prepare(moon, own); shown = KM.look(); }
       tile.pics = { bg }; S.needs.forEach((n, i) => { tile.pics[n] = rest[i]; });
       tile.f = S.make(); tile.d = pen(tile); tile.ready = true; size(tile); draw(tile, clock(tile)); tile.c.classList.add('is-in');
     }).catch(() => tile.c.classList.add('is-in'));
@@ -311,7 +312,7 @@
   /* another theme: fetches the backgrounds that are on the page, and hands back a function that shows them */
   const change = look => {
     const on = tiles.filter(t => t.loading);
-    return Promise.all([pic(KM.art('moon', look)), ...on.map(t => pic(ground(t, look)))]).then(([moon, ...bgs]) => () => { prepare(moon); shown = look; on.forEach((t, i) => { if (t.pics) t.pics.bg = bgs[i]; }); all(); });
+    return Promise.all([pic(KM.art('moon', look)), light(look), ...on.map(t => pic(ground(t, look)))]).then(([moon, own, ...bgs]) => () => { prepare(moon, own); shown = look; on.forEach((t, i) => { if (t.pics) t.pics.bg = bgs[i]; }); all(); });
   };
   KM.scenes = { resize: all, tiles, draw, moon, change };
   all();

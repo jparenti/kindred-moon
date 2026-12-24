@@ -1,4 +1,4 @@
-/* The Adjust panel: flip between the themes and between the headline fonts, and try type sizes, weights,
+/* The Adjust panel: flip between the sets of pictures and between the headline fonts, and try type sizes, weights,
    spacing, colors, tint and grain on the real page.
    It is only a tool for the design round. To remove it, delete its <script> line in index.html and this
    file. Nothing else depends on it.
@@ -10,37 +10,37 @@
    can be tuned on its own and the two compared at their best. */
 (function () {
   'use strict';
-  const KM = window.KM || {}, root = document.documentElement, KEY = 'golden-dot-5-adjust';
+  const KM = window.KM || {}, root = document.documentElement, KEY = 'golden-dot-5b-adjust';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), round = (v, n) => +v.toFixed(n);
 
   /* ---------- what can be changed ---------- */
   /* name, where it is used, size on a 1440 px wide screen and on a phone (they set its place on the type scale) */
   const STYLES = {
-    h1: ['H1', 'The opening headline and “Let’s talk”', 102, 47],
-    h2: ['H2', 'Section titles', 80.6, 42],
-    big: ['Large text', 'The statement and the lines on the drive', 67.7, 34],
-    h3: ['H3', 'Teens, Women, Families, Why Kindred Moon, Good questions', 49.7, 34],
-    h4: ['H4', 'Small titles and questions', 28.1, 25],
-    lead: ['Intro text', 'The first lines of a section', 28.1, 23],
-    body: ['Body', 'Paragraphs and the form', 17, 17],
-    small: ['Small print', 'Notes, picture labels and the footer', 14.5, 14.5],
-    label: ['Labels', 'Menu and buttons', 13, 13]
+    h1: ['H1', 'The opening headline and “Let’s talk”', 67, 36.6],
+    h2: ['H2', 'Section titles', 53.6, 32.3],
+    big: ['Large text', 'The statement and the lines on the drive', 46.8, 27.4],
+    h3: ['H3', 'Teens, Women, Families, Why Kindred Moon, Good questions', 36.8, 27.4],
+    h4: ['H4', 'Small titles and questions', 23.6, 21.6],
+    lead: ['Intro text', 'The first lines of a section', 23.6, 20.2],
+    body: ['Body', 'Paragraphs and the form', 16, 16],
+    small: ['Small print', 'Notes, picture labels and the footer', 13.6, 13.6],
+    label: ['Labels', 'Menu and buttons', 12.24, 12.24]
   };
   const SCALES = ['h1', 'h2', 'big', 'h3', 'h4', 'lead'];      // these grow and shrink with the scale; the last three follow the body size
-  const RATIO = 1.333, BODY = 17;
+  const RATIO = 1.25, BODY = 16, MAIN = 'hedvig';
   const COLORS = [
     ['--cta', 'Main button'], ['--cta-text', 'Main button text'], ['--cta-2', 'Send button'], ['--cta-2-text', 'Send button text'],
     ['--gold', 'Dot and moon print'], ['--brass', 'Outlines'], ['--ink', 'Dark green'], ['--paper', 'Light sections'], ['--wheat', 'Warm section'], ['--charcoal', 'Dark text'], ['--porcelain', 'Light text']
   ];
-  /* the headline fonts to flip between: name, css, and the weights it has. Sentient is a variable font, so every number in between works */
+  /* the headline fonts to flip between: name, css, and the weights it has. Sentient is a variable font, so every number in between works.
+     Hedvig, the standard one, only has one weight */
   const FACES = {
+    hedvig: { name: 'Hedvig', css: '"Hedvig KM", Georgia, serif', from: 400, to: 400, step: 1, weight: 400 },
     season: { name: 'Season Mix', css: '"Season Mix-TRIAL", "Season Mix", "Hedvig KM", Georgia, serif', from: 100, to: 900, step: 10, weight: 400 },
     sentient: { name: 'Sentient', css: '"Sentient KM", "Hedvig KM", Georgia, serif', from: 200, to: 700, step: 1, weight: 380 }
   };
   const FONTS = {
-    [FACES.season.name]: FACES.season.css,
-    [FACES.sentient.name]: FACES.sentient.css,
-    'Hedvig Letters Serif': '"Hedvig KM", Georgia, serif',
+    ...Object.fromEntries(Object.values(FACES).map(f => [f.name, f.css])),
     'Geist': '"Geist KM", system-ui, sans-serif'
   };
   const BLENDS = { 'Soft wash': 'soft-light', 'Color': 'color', 'Darken': 'multiply', 'Lighten': 'screen', 'Flat': 'normal' };
@@ -51,19 +51,19 @@
   document.body.appendChild(probe);
 
   /* ---------- the settings: only what differs from the site is stored ---------- */
-  const THEMES = { dusk: 'Deep rose dusk', midjourney: 'Midjourney', pine: 'Muted pine' };
+  const THEMES = { new: 'New pictures', midjourney: 'Previous pictures', dusk: 'Deep rose dusk', pine: 'Muted pine' };
   const themed = k => /^(--|tint|grain)/.test(k), faced = k => k === 'weight' || /^(h1|h2|big|h3|h4|lead)\.(size|weight|line|track)$/.test(k);
-  let look = KM.look(), store = { type: {}, season: {}, sentient: {}, dusk: {}, midjourney: {}, pine: {} };
+  let look = KM.look(), store = { type: {}, hedvig: {}, season: {}, sentient: {}, new: {}, midjourney: {}, dusk: {}, pine: {} };
   try { store = { ...store, ...JSON.parse(localStorage.getItem(KEY)) }; } catch (e) { /* private window, or storage is off */ }
   const asked = new URLSearchParams(location.search).get('font');      // ?font=sentient in the address opens it with that font
-  if (asked in FACES) { if (asked === 'season') delete store.type.face; else store.type.face = asked; }
-  const together = () => ({ ...store.type, ...store[store.type.face || 'season'], ...store[look] });
+  if (asked in FACES) { if (asked === MAIN) delete store.type.face; else store.type.face = asked; }
+  const together = () => ({ ...store.type, ...store[store.type.face || MAIN], ...store[look] });
   let set = together();
-  const face = () => get('face', 'season');
+  const face = () => get('face', MAIN);
   const remember = () => {
     const part = f => Object.fromEntries(Object.entries(set).filter(([k]) => f(k)));
     store.type = part(k => !themed(k) && !faced(k)); store[face()] = part(faced); store[look] = part(themed);
-    try { localStorage.setItem(KEY, JSON.stringify(store)); localStorage.setItem('golden-dot-look', look); } catch (e) { /* fine without it */ }
+    try { localStorage.setItem(KEY, JSON.stringify(store)); localStorage.setItem('golden-dot-5b-look', look); } catch (e) { /* fine without it */ }
   };
   const get = (k, d) => (k in set ? set[k] : d);
   const written = new Set();
@@ -74,7 +74,7 @@
   let timer = 0;
   function apply(quiet) {
     written.forEach(n => root.style.removeProperty(n)); written.clear();
-    if (face() === 'season') delete root.dataset.face; else root.dataset.face = face();
+    if (face() === MAIN) delete root.dataset.face; else root.dataset.face = face();
     Object.keys(STYLES).forEach(k => {
       const [, , desk, phone] = STYLES[k], own = get(k + '.size', 1), grow = ratio() / RATIO, b = body() / BODY;
       const big = own * b * Math.pow(grow, place(desk, k)), small = own * b * Math.pow(grow, place(phone, k));
@@ -143,17 +143,17 @@
     .one b { font-weight: 600; }
     .one .row { grid-template-columns: 80px 1fr 58px; }
     .one .row.wide { grid-template-columns: 80px 1fr; }
-    .themes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: #111613; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); }
+    .themes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: #111613; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); }
     .themes button { display: grid; align-content: start; justify-items: start; gap: 7px; padding: 6px 6px 8px; background: none; border-radius: 9px; text-align: left; line-height: 1.25; }
     .themes button:hover { background: rgb(255 255 255 / .07); }
     .themes button[aria-checked=true] { background: rgb(229 193 124 / .2); box-shadow: inset 0 0 0 1.5px #e5c17c; }
     .themes i { display: block; width: 100%; height: 44px; border-radius: 5px; }
     .themes [aria-busy=true] { opacity: .55; }
-    .faces { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 8px; border-radius: 12px; background: #111613; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); }
-    .faces button { display: grid; justify-items: start; gap: 2px; padding: 8px 12px 9px; background: none; border-radius: 9px; text-align: left; line-height: 1.25; }
+    .faces { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 8px; border-radius: 12px; background: #111613; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); }
+    .faces button { display: grid; justify-items: start; gap: 2px; padding: 8px 9px 9px; background: none; border-radius: 9px; text-align: left; line-height: 1.25; }
     .faces button:hover { background: rgb(255 255 255 / .07); }
     .faces button[aria-checked=true] { background: rgb(229 193 124 / .2); box-shadow: inset 0 0 0 1.5px #e5c17c; }
-    .faces i { font-style: normal; font-size: 30px; line-height: 1.15; }
+    .faces i { font-style: normal; font-size: 27px; line-height: 1.15; }
     .link { min-height: 28px; padding: 0 6px; background: none; color: #e5c17c; }
     .note { margin: 8px 0 4px; font-size: 12.5px; }
     .swatches { display: grid; grid-template-columns: 1fr; }
@@ -166,7 +166,7 @@
     @media (max-width: 680px) { .panel, .panel.left { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: min(56vh, 480px); } .side { display: none; } .open { left: 14px; bottom: 14px; } }
   </style>
   <button class="open" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7M15 6h2M3 14h2M10 14h7"/><circle cx="12.5" cy="6" r="2.3"/><circle cx="7.5" cy="14" r="2.3"/></svg>Adjust</button>
-  <div class="panel" role="dialog" aria-label="Adjust theme, type and color" hidden>
+  <div class="panel" role="dialog" aria-label="Adjust pictures, type and color" hidden>
     <header><b>Adjust</b><button type="button" class="peek" title="Hold to see the page without your changes">Hold to compare</button><button type="button" class="icon side" aria-label="Move the panel to the other side" title="Move to the other side">⇄</button><button type="button" class="icon close" aria-label="Close the panel">×</button></header>
     <div class="scroll"></div>
     <div class="out" hidden><p class="said"></p><textarea readonly aria-label="Your settings"></textarea></div>
@@ -200,8 +200,8 @@
   }
 
   /* theme */
-  const PREVIEW = { midjourney: 'linear-gradient(#ffc987, #ffc987) 78% 80% / 9% 13% no-repeat, linear-gradient(#3b5873, #5b7485 30%, #a68879 48%, #b5736a 58%, #1f3a2c 60%, #17291f)', dusk: 'linear-gradient(#3b5873, #5b7485 30%, #a68879 48%, #b5736a 58%, #4a6470 66%, #1f3a2c 67%, #17291f)', pine: 'linear-gradient(#465944, #52664e 42%, #a08a6c 56%, #cf8a68 65%, #3a4a3e 67%, #222e27)' };
-  el('<h3 id="theme">Theme</h3>', box);
+  const PREVIEW = { new: 'radial-gradient(circle at 76% 30%, #f3d3a0 6px, transparent 6.7px), linear-gradient(#ffc987, #ffc987) 84% 82% / 7% 12% no-repeat, linear-gradient(#3b5873, #5b7485 30%, #a68879 48%, #b5736a 58%, #1f3a2c 60%, #17291f)', midjourney: 'linear-gradient(#ffc987, #ffc987) 78% 80% / 9% 13% no-repeat, linear-gradient(#3b5873, #5b7485 30%, #a68879 48%, #b5736a 58%, #1f3a2c 60%, #17291f)', dusk: 'linear-gradient(#3b5873, #5b7485 30%, #a68879 48%, #b5736a 58%, #4a6470 66%, #1f3a2c 67%, #17291f)', pine: 'linear-gradient(#465944, #52664e 42%, #a08a6c 56%, #cf8a68 65%, #3a4a3e 67%, #222e27)' };
+  el('<h3 id="theme">Pictures</h3>', box);
   const themes = el('<div class="themes" role="radiogroup" aria-labelledby="theme"></div>', box);
   Object.entries(THEMES).forEach(([k, name]) => {
     const b = el(`<button type="button" role="radio"><i style="background:${PREVIEW[k]}"></i>${name}</button>`, themes);
@@ -234,13 +234,14 @@
   async function faceTo(to) {
     if (to === face()) return;
     try { await document.fonts.load(`${store[to].weight || FACES[to].weight} 40px ${FACES[to].css}`); } catch (e) { /* then the browser swaps it in by itself */ }
-    remember(); if (to === 'season') delete store.type.face; else store.type.face = to;
+    remember(); if (to === MAIN) delete store.type.face; else store.type.face = to;
     set = together(); learn(); apply(); build(); draw();
   }
   const heavy = slider(box, 'Weight', 100, 900, 1, '', () => +get('weight', FACES[face()].weight), v => change('weight', clamp(Math.round(v), FACES[face()].from, FACES[face()].to), FACES[face()].weight));
+  refresh.push(() => { heavy.hidden = FACES[face()].from === FACES[face()].to; });
   heavy.querySelectorAll('input').forEach(i => refresh.unshift(() => { i.min = FACES[face()].from; i.max = FACES[face()].to; i.step = FACES[face()].step; }));
   const about = el('<p class="note"></p>', box);
-  refresh.push(() => { about.textContent = face() === 'sentient' ? '200 is Extralight, 300 Light, 400 Regular, 500 Medium and 700 Bold. Every number in between works too. 380 is about as heavy as the current headlines.' : season ? 'Weight moves every headline.' : 'Season Mix isn’t showing in this browser, so this is Hedvig Letters Serif, which only has one weight. Chrome shows fonts that are installed on your computer. Safari doesn’t.'; });
+  refresh.push(() => { about.textContent = face() === 'sentient' ? '200 is Extralight, 300 Light, 400 Regular, 500 Medium and 700 Bold. Every number in between works too. 380 is about as heavy as the current headlines.' : face() === MAIN ? 'Hedvig Letters Serif only has one weight.' : season ? 'Weight moves every headline.' : 'Season Mix isn’t showing in this browser, so this is Hedvig Letters Serif, which only has one weight. Chrome shows fonts that are installed on your computer. Safari doesn’t.'; });
   el('<p class="note">Each font keeps its own sizes, weights and spacing for the headlines.</p>', box);
 
   /* type */
@@ -269,7 +270,7 @@
     const typed = el('<div class="row wide"><span></span><input type="text" placeholder="Name of an installed font" aria-label="Name of a font on this computer"></div>', one), t = typed.querySelector('input');
     t.addEventListener('change', () => change(k + '.font', t.value.trim(), usual));
     refresh.push(() => { const own = !(custom() in FONTS); if (own || ui.activeElement !== t) { typed.hidden = !own; if (own && ui.activeElement !== t) t.value = custom(); } });
-    const f = Object.values(FACES).find(f => f.name === custom()) || FACES.season, all = () => (s.own ? s.weight : +get('weight', s.weight));
+    const f = Object.values(FACES).find(f => f.name === custom()) || FACES[MAIN], all = () => (s.own ? s.weight : +get('weight', s.weight));
     slider(one, 'Weight', f.from, f.to, f.step, '', () => +get(k + '.weight', all()), v => change(k + '.weight', clamp(v, f.from, f.to), all()));
     slider(one, 'Line height', .8, 2, .01, '', () => +get(k + '.line', s.line), v => change(k + '.line', v, s.line));
     slider(one, 'Tracking', -.08, .3, .002, 'em', () => +get(k + '.track', s.track), v => change(k + '.track', v, s.track));
@@ -277,7 +278,7 @@
     const note = el('<p class="note"></p>', one);
     refresh.push(() => {
       const f = custom();
-      note.textContent = f === 'Season Mix' && !season ? 'Season Mix isn’t showing in this browser, so this is Hedvig Letters Serif, which only has one weight. Chrome shows fonts that are installed on your computer. Safari doesn’t.' : f === 'Hedvig Letters Serif' ? 'Hedvig Letters Serif only has one weight.' : !(f in FONTS) && !hasFont(f) ? `“${f}” isn’t showing in this browser. Check the name, and use Chrome.` : '';
+      note.textContent = f === 'Season Mix' && !season ? 'Season Mix isn’t showing in this browser, so this is Hedvig Letters Serif, which only has one weight. Chrome shows fonts that are installed on your computer. Safari doesn’t.' : f === FACES.hedvig.name ? 'Hedvig Letters Serif only has one weight.' : !(f in FONTS) && !hasFont(f) ? `“${f}” isn’t showing in this browser. Check the name, and use Chrome.` : '';
       note.hidden = !note.textContent;
     });
     refresh.push(...after);
@@ -289,7 +290,7 @@
   learn(); build();
   const from = refresh.length;
   el('<h3>Colors</h3>', box);
-  el('<p>These, the tint and the grain are kept for each theme on its own.</p>', box);
+  el('<p>These, the tint and the grain are kept for each set of pictures on its own.</p>', box);
   const sw = el('<div class="swatches"></div>', box);
   COLORS.forEach(([n, name]) => color(sw, name, () => get(n, standard[n]), v => change(n, v, standard[n])));
 
@@ -322,11 +323,11 @@
   let sure = 0;
   $('.reset').addEventListener('click', e => {
     if (!sure) { e.target.textContent = 'Sure?'; sure = setTimeout(() => { e.target.textContent = 'Reset all'; sure = 0; }, 2600); return; }
-    clearTimeout(sure); sure = 0; e.target.textContent = 'Reset all'; store.season = {}; store.sentient = {}; set = {}; learn(); apply(); build(); draw(); out.hidden = true;
+    clearTimeout(sure); sure = 0; e.target.textContent = 'Reset all'; Object.keys(FACES).forEach(k => { store[k] = {}; }); set = {}; learn(); apply(); build(); draw(); out.hidden = true;
   });
   /* readable first, then the exact values on the last line */
   const words = () => {
-    const L = [`Golden Dot settings, picked in a ${innerWidth} px wide window`, `Theme: ${THEMES[look]}`, `Headline font: ${FACES[face()].name}, weight ${get('weight', FACES[face()].weight)}`];
+    const L = [`Golden Dot settings, picked in a ${innerWidth} px wide window`, `Pictures: ${THEMES[look]}`, `Headline font: ${FACES[face()].name}, weight ${get('weight', FACES[face()].weight)}`];
     if ('body' in set || 'ratio' in set) L.push(`Type scale: body ${body()} px, ratio ${ratio()}`);
     Object.keys(STYLES).forEach(k => { const own = Object.keys(set).filter(n => n.startsWith(k + '.')); if (own.length || 'ratio' in set || 'body' in set) L.push(`${STYLES[k][0]}: ${round(size(k), 1)} px` + own.filter(n => !n.endsWith('.size')).map(n => `, ${{ font: 'font', weight: 'weight', line: 'line height', track: 'tracking', case: 'case' }[n.split('.')[1]]} ${set[n]}${n.endsWith('.track') ? 'em' : ''}`).join('')); });
     COLORS.forEach(([n, name]) => { if (n in set) L.push(`${name}: ${set[n]}`); });

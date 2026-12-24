@@ -1,25 +1,23 @@
 /* Kindred Moon, Golden Dot, round five
 
-   Type: Season Mix for headlines, Geist for everything else.
-   Season Mix is a paid font and its trial license does not allow putting it online, so the
-   files are not here. Computers that already have it installed (the trial or the full one)
-   show it. Everyone else sees Hedvig Letters Serif, a free font with nearly the same shapes,
-   sized to take up the same width. Once a web license is bought, add its @font-face rules
-   with the family name "Season Mix" and nothing else has to change.
-   data-face="sentient" on <html> changes the headlines to Sentient, a free variable font from
-   Fontshare. Its license allows using it on your own website, but not passing the file on in a
-   repository, so the file is not in this one: see the README.
+   Type: Hedvig Letters Serif for headlines, for now, and Geist for everything else. Both are free.
+   data-face="season" on <html> changes the headlines to Season Mix, a paid font. Its trial license does not
+   allow putting it online, so the files are not here: computers that already have it installed show it, and
+   everyone else keeps seeing Hedvig, which is sized to take up the same width.
+   data-face="sentient" changes them to Sentient, a free variable font from Fontshare. Its license allows
+   using it on your own website, but not passing the file on in a repository, so the file is not in this one:
+   see the README.
 
-   There are three themes, picked by data-look on <html>: "dusk" (Deep rose dusk, the standard one),
-   "midjourney" (the same, with new pictures from Midjourney) and "pine" (Muted pine, from round three). The rules
-   below are Muted pine. What the other two change is together at the end of this file. */
+   There are four sets of pictures, picked by data-look on <html>: "new" (the standard one), "midjourney" (the
+   set before it), "dusk" (Deep rose dusk) and "pine" (Muted pine, from round three). The rules below are Muted
+   pine. What the others change is together at the end of this file. */
 
 @font-face { font-family: "Hedvig KM"; src: url("../assets/fonts/hedvig-letters-serif.woff2") format("woff2"); font-weight: 400; size-adjust: 92.7%; font-display: swap; }
 @font-face { font-family: "Sentient KM"; src: url("../assets/fonts/Sentient-Variable.woff2") format("woff2"), url("https://cdn.fontshare.com/wf/NY2ZL3ZVCWEGOL6C3UVCNGYW5UU4EWVZ/E62VQS3OCYTBL5HEKIEGN3RTBX7KFK6F/NZPIPWPM74OTNMX6CKNACLBKCGJLJEBU.woff2") format("woff2"); font-weight: 200 700; size-adjust: 92%; font-display: swap; }
 @font-face { font-family: "Geist KM"; src: url("../assets/fonts/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
 :root {
-  --serif: "Season Mix-TRIAL", "Season Mix", "Hedvig KM", Georgia, serif;
+  --serif: "Hedvig KM", Georgia, serif;
   --sans: "Geist KM", system-ui, sans-serif;
 
   --charcoal: #1c1c1a;
@@ -32,7 +30,7 @@
   --dusk: #465944;      /* the top of the evening sky */
   --wall: #313724;      /* the room before the lamp */
   --rule: rgb(28 28 26 / .16);
-  --cta: var(--porcelain);          /* the main buttons */
+  --cta: var(--gold);               /* the main button, in the yellow of the logo */
   --cta-text: var(--charcoal);
   --cta-2: var(--charcoal);         /* and the one in the form, on the light sky */
   --cta-2-text: var(--porcelain);
@@ -45,19 +43,19 @@
   --tint: #e0a35c; --tint-a: 0; --tint-mode: soft-light;     /* an optional wash of color over the opening and the drive */
   --sky-grain: .72;                 /* how strong the grain is in the skies, */
   --ground-grain: .5;               /* on the dark ground under the pictures, */
-  --paper-grain: 0;                 /* and on the light sections */
+  --paper-grain: .3;                /* and on the light sections */
 
   /* The type scale. Everything on the page uses one of these nine styles.
      -s is the size on a phone, in proportion, and -k everywhere else; js/adjust.js changes these. */
-  --h1: clamp(47px * var(--h1-s, 1), 7.1vw * var(--h1-k, 1), 134px * var(--h1-k, 1));
-  --h2: clamp(42px * var(--h2-s, 1), 5.6vw * var(--h2-k, 1), 98px * var(--h2-k, 1));
-  --big: clamp(34px * var(--big-s, 1), 4.7vw * var(--big-k, 1), 88px * var(--big-k, 1));
-  --h3: clamp(34px * var(--h3-s, 1), 3.45vw * var(--h3-k, 1), 54px * var(--h3-k, 1));
-  --h4: clamp(25px * var(--h4-s, 1), 1.95vw * var(--h4-k, 1), 31px * var(--h4-k, 1));
-  --lead: clamp(23px * var(--lead-s, 1), 1.95vw * var(--lead-k, 1), 30px * var(--lead-k, 1));
-  --body: calc(17px * var(--body-k, 1));
-  --small: calc(14.5px * var(--small-k, 1));
-  --label: calc(13px * var(--label-k, 1));
+  --h1: clamp(36.6px * var(--h1-s, 1), 4.653vw * var(--h1-k, 1), 87.8px * var(--h1-k, 1));
+  --h2: clamp(32.3px * var(--h2-s, 1), 3.721vw * var(--h2-k, 1), 65.1px * var(--h2-k, 1));
+  --big: clamp(27.4px * var(--big-s, 1), 3.247vw * var(--big-k, 1), 60.8px * var(--big-k, 1));
+  --h3: clamp(27.4px * var(--h3-s, 1), 2.554vw * var(--h3-k, 1), 40px * var(--h3-k, 1));
+  --h4: clamp(21.6px * var(--h4-s, 1), 1.638vw * var(--h4-k, 1), 26.1px * var(--h4-k, 1));
+  --lead: clamp(20.2px * var(--lead-s, 1), 1.638vw * var(--lead-k, 1), 25.2px * var(--lead-k, 1));
+  --body: calc(16px * var(--body-k, 1));
+  --small: calc(13.6px * var(--small-k, 1));
+  --label: calc(12.24px * var(--label-k, 1));
   --h1-f: var(--serif);    --h1-w: 400;    --h1-lh: 1.01;   --h1-ls: -.006em;
   --h2-f: var(--serif);    --h2-w: 400;    --h2-lh: 1.05;   --h2-ls: -.012em;
   --big-f: var(--serif);   --big-w: 400;   --big-lh: 1.12;  --big-ls: -.012em;
@@ -66,7 +64,7 @@
   --lead-f: var(--serif);  --lead-w: 400;  --lead-lh: 1.3;  --lead-ls: -.006em;
   --body-f: var(--sans);   --body-w: 400;  --body-lh: 1.6;  --body-ls: -.003em;
   --small-f: var(--sans);  --small-w: 400; --small-lh: 1.5; --small-ls: 0em;
-  --label-f: var(--sans);  --label-w: 500; --label-lh: 1;   --label-ls: .14em;  --label-case: uppercase;
+  --label-f: var(--sans);  --label-w: 600; --label-lh: 1;   --label-ls: .14em;  --label-case: uppercase;
 
   --gutter: clamp(20px, 4.4vw, 84px);
   --page: 1760px;
@@ -77,7 +75,9 @@
   --ease: cubic-bezier(.22, .8, .2, 1);
 }
 
-/* Sentient for the headlines, the other font to choose from. It runs wider than Season Mix, so it is set a little smaller
+/* The other two headline fonts to choose from. */
+:root[data-face="season"] { --serif: "Season Mix-TRIAL", "Season Mix", "Hedvig KM", Georgia, serif; }
+/* Sentient runs wider, so it is set a little smaller
    (size-adjust above) and tighter. At 380 its strokes are as thick as those of the font it is compared with. */
 :root[data-face="sentient"] {
   --serif: "Sentient KM", "Hedvig KM", Georgia, serif;
@@ -183,23 +183,28 @@ html:not(.js) .bar { position: absolute; }
 .pill:hover { background: var(--gold); border-color: var(--gold); color: var(--charcoal); }
 .menu-button, .only-small { display: none; }
 .menu-button { background: none; cursor: pointer; }
-.pill-lg { min-height: 60px; padding: 0 32px; background: var(--cta); border-color: var(--cta); color: var(--cta-text); }
+.pill-lg { min-height: 50px; padding: 0 26px; background: var(--cta); border-color: var(--cta); color: var(--cta-text); }
+.pill-lg:hover { background: color-mix(in srgb, var(--cta) 62%, #fff6e2); border-color: transparent; background-clip: border-box; color: var(--cta-text); }
 
 /* ---------- 1. moonrise ---------- */
 /* tall enough for the headline to sit on open sky, and short enough for the lit porch to show without scrolling */
-.hero { height: calc(clamp(116px, 17svh, 190px) + 3.03 * var(--h1) + 150px + 690 * var(--open)); overflow: clip; }
+.hero { height: calc(clamp(116px, 17svh, 190px) + 3.03 * var(--h1) + 200px + 690 * var(--open)); overflow: clip; }
 .hero .sky { background: linear-gradient(var(--dusk), #52664e calc(100% - 1500 * var(--open))); }
 .hero .sky::before { content: ""; position: absolute; bottom: calc(464 * var(--open)); left: calc((100% - 2944 * var(--open)) * var(--open-x)); width: calc(2944 * var(--open)); height: calc(1184 * var(--open)); background: url("../assets/img/o_sky.webp") 0 0 / 100% 100%; -webkit-mask-image: linear-gradient(transparent, #000 30%); mask-image: linear-gradient(transparent, #000 30%); }
 .hero-copy { padding: clamp(116px, 17svh, 190px) var(--edge) 0; }
 h1 { max-width: 9.2em; }
-.hero-copy p { margin: clamp(18px, 2.6svh, 28px) 0 clamp(22px, 3.2svh, 34px); font-size: calc(clamp(17px, 1.35vw, 20px) * var(--body-k, 1)); max-width: 24em; }
+.hero-copy p { margin: clamp(18px, 2.6svh, 28px) 0 clamp(22px, 3.2svh, 34px); font-size: calc(clamp(16px, 1.06vw, 19px) * var(--body-k, 1)); max-width: 24em; }
 .hero-copy p { position: relative; }
 .hero-copy p::before { content: ""; position: absolute; z-index: -1; inset: -70px -150px -56px -130px; background: radial-gradient(closest-side, rgb(var(--shade) / calc(.5 * var(--shade-a))), rgb(var(--shade) / calc(.38 * var(--shade-a))) 40%, rgb(var(--shade) / 0)); }
 .slot-hero { position: absolute; left: 81%; top: clamp(150px, 31svh, 330px); width: clamp(132px, 13.6vw, 216px); translate: -50% -50%; }
 .statement { padding: 14svh var(--edge) 22svh; }
-.statement p { padding-right: 8vw; }
+.statement p { max-width: 25em; text-wrap: balance; }      /* three lines of about the same length */
 /* the full stop at the end of a sentence */
 .slot-stop { display: inline-block; width: .2em; margin-left: .07em; vertical-align: baseline; }
+/* the one after the first sentence is printed on the page, until the moon lifts it off */
+.js:not(.still) .slot[data-print] { position: relative; -webkit-mask: none; mask: none; }
+.js:not(.still) .slot[data-print]::before { content: ""; position: absolute; inset: 0; rotate: var(--turn, 0deg); background: var(--gold); -webkit-mask: url("../assets/img/stamp-s.webp") center / 100% 100%; mask: url("../assets/img/stamp-s.webp") center / 100% 100%; }
+.js:not(.still) .slot.is-away::before { visibility: hidden; }
 
 /* ---------- 2. services ---------- */
 .services { padding-block: clamp(96px, 15svh, 180px) clamp(110px, 18svh, 210px); }
@@ -281,10 +286,15 @@ html:not(.js) .lens img.is-on, .still .lens img.is-on { clip-path: circle(71% at
 
 /* ---------- 6. how it starts ---------- */
 /* The room is one picture (4298 x 2448) that stands on the bottom right of the section. The section
-   is a layer of its own, so the moon drops behind its top edge. */
+   is a layer of its own, so the moon passes behind it. The light in the room is off until the moon has
+   arrived behind the wall: .slot-lamp is the round light in the picture, and js/moon.js sets is-lit. */
 .room { --u: max(100svh / 2448, 700px / 2448, 100vw / 4298); z-index: 1; min-height: max(100svh, 700px, 47vw); overflow: clip; }
 .room-scene { position: absolute; right: 0; bottom: 0; width: calc(4298 * var(--u)); height: calc(2448 * var(--u)); }
 .room-scene img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.js:not(.still) .room-scene :is(.lit img, .t-plants) { opacity: 0; transition: opacity .45s ease-out; }
+.js:not(.still) .room-scene.is-lit :is(.lit img, .t-plants) { opacity: 1; transition: opacity 1.1s cubic-bezier(.2, .7, .2, 1); }
+.slot-lamp { position: absolute; left: 75.9%; top: 65.2%; width: 34.7%; translate: -50% -50%; }
+:is(.still, html:not(.js)) .slot-lamp { display: none; }
 .room .room-copy { z-index: 4; }
 .room-copy { min-height: inherit; padding-block: clamp(100px, 14svh, 150px) 20svh; }
 .room-copy > * { max-width: min(38vw, 620px); }
@@ -320,7 +330,7 @@ details p { max-width: 38em; padding-bottom: 26px; }
 /* ---------- 8. morning ---------- */
 .contact, .foot { margin-top: -1px; }      /* no hairline between sections on screens with odd pixel sizes */
 .contact { background: #f0e2cd; padding-top: clamp(110px, 17svh, 190px); padding-bottom: calc(1090 * var(--art) + 26svh); overflow: clip; }
-.contact .sky { background: linear-gradient(var(--paper), #f3e9d8 38%, #f3d9bd calc(100% - 940 * var(--art))); }
+.contact .sky { background: linear-gradient(var(--paper), #f3e9d8 calc((100% - 940 * var(--art)) * .55), #f3d9bd calc(100% - 940 * var(--art))); }
 .contact .sky::after { opacity: calc(var(--sky-grain) * .42); -webkit-mask-image: linear-gradient(transparent, #000 55%); mask-image: linear-gradient(transparent, #000 55%); }
 .contact .hills { inset: auto 0 0; height: calc(1475 * var(--art)); filter: brightness(1.001); }   /* the filter keeps Chromium from dropping this canvas at the very end of the page */
 .slot-dawn { position: absolute; left: 27%; bottom: calc(1050 * var(--art) + 11svh); width: clamp(84px, 8vw, 128px); }
@@ -328,24 +338,28 @@ details p { max-width: 38em; padding-bottom: 26px; }
 .contact h2 { font: var(--h1-w) calc(var(--h1) * 1.12)/var(--h1-lh) var(--h1-f); letter-spacing: var(--h1-ls); }
 .contact-copy p { margin-top: 28px; max-width: 27em; }
 .contact-copy .fine { margin-top: 20px; opacity: .86; max-width: 31em; }
-form { display: grid; gap: 26px; padding-top: 14px; }
+form { --lift: 0 0 0 1px rgb(58 40 24 / .07), 0 1px 2px rgb(58 40 24 / .1), 0 8px 20px -8px rgb(58 40 24 / .24); display: grid; grid-template-columns: 1fr 1fr; gap: 18px 14px; align-content: start; padding-top: 10px; }
+form > * { grid-column: 1 / -1; min-width: 0; }
+form > .half { grid-column: span 1; }
 .field label:not(.chips label), legend { display: block; font-weight: 500; font-size: calc(var(--body) * .94); line-height: 1.3; padding: 0; }
 .field > label span { font-weight: 400; opacity: .72; }
-.field > input, textarea { display: block; width: 100%; margin-top: 10px; padding: 15px 18px; border: 1.5px solid rgb(28 28 26 / .34); border-radius: 12px; background: #fffdf9; font: 400 var(--body)/1.5 var(--body-f); outline: 0; transition: border-color .2s, box-shadow .2s; }
-.field > input { min-height: 58px; }
-.field > input:hover, textarea:hover { border-color: rgb(28 28 26 / .62); }
-.field > input:focus, textarea:focus { border-color: var(--charcoal); box-shadow: 0 0 0 4px rgb(229 193 124 / .55); }
-textarea { resize: vertical; min-height: 128px; }
-.field.bad > input { border-color: #a13d1f; }
+/* the boxes and the choices are small white cards that lie on the page */
+.field > input, textarea, .chips span { border: 0; border-radius: 12px; background: #fffefb; box-shadow: var(--lift); transition: box-shadow .25s, background-color .2s, color .2s; }
+.field > input, textarea { display: block; width: 100%; margin-top: 8px; padding: 12px 16px; font: 400 var(--body)/1.5 var(--body-f); outline: 0; }
+.field > input { min-height: 50px; }
+.field > input:hover, textarea:hover, .chips label:hover span { box-shadow: 0 0 0 1px rgb(58 40 24 / .16), 0 1px 2px rgb(58 40 24 / .1), 0 10px 24px -8px rgb(58 40 24 / .32); }
+.field > input:focus, textarea:focus { box-shadow: 0 0 0 1.5px var(--charcoal), 0 0 0 5px rgb(229 193 124 / .55), 0 10px 24px -8px rgb(58 40 24 / .3); }
+textarea { resize: vertical; min-height: 104px; }
+.field.bad > input { box-shadow: 0 0 0 1.5px #a13d1f, 0 8px 20px -8px rgb(58 40 24 / .24); }
 .err { color: #8c3216; font-size: calc(var(--body) * .9); margin-top: 8px; }
-.chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.chips label { flex: 1 1 auto; }
 .chips input { position: absolute; opacity: 0; pointer-events: none; }
-.chips span { display: flex; align-items: center; min-height: 50px; padding: 0 20px; border-radius: 12px; border: 1.5px solid rgb(28 28 26 / .34); background: #fffdf9; cursor: pointer; transition: background-color .2s, color .2s, border-color .2s; }
-.chips label:hover span { border-color: var(--charcoal); }
-.chips input:checked + span { background: var(--charcoal); border-color: var(--charcoal); color: var(--porcelain); }
+.chips span { display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 16px; cursor: pointer; }
+.chips input:checked + span { background: var(--charcoal); color: var(--porcelain); }
 .chips input:focus-visible + span { outline: 2px solid var(--brass); outline-offset: 3px; }
-.send { display: flex; align-items: center; flex-wrap: wrap; gap: 16px 24px; }
-.send .pill { min-width: 168px; justify-content: center; background: var(--cta-2); border-color: var(--cta-2); color: var(--cta-2-text); cursor: pointer; }
+.send { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 24px; margin-top: 4px; }
+.send .pill { min-width: 148px; justify-content: center; background: var(--cta-2); border-color: var(--cta-2); color: var(--cta-2-text); cursor: pointer; }
 .send .pill:hover { background: var(--gold); border-color: var(--gold); color: var(--charcoal); }
 .send p { flex: 1 1 16em; max-width: 26em; }
 
@@ -409,8 +423,8 @@ textarea { resize: vertical; min-height: 128px; }
   .hero { height: 116svh; }
   .hero-copy { padding-top: 104px; }
   .hero-copy p { max-width: 16.5em; }      /* keeps the line off the bright part of the sky */
+  .pill-lg { min-height: 44px; padding: 0 20px; }
   .slot-hero { left: 76%; top: 55svh; width: 104px; }
-  .statement p { padding-right: 0; }
   .slot-drive { left: 66%; top: 46%; width: 140px; }
   .beat { top: 13svh; right: var(--gutter); }
   .name-grid, .days, .foot-grid { grid-template-columns: 1fr; }
@@ -420,10 +434,12 @@ textarea { resize: vertical; min-height: 128px; }
   .stories li:first-child h3 { font-size: var(--h4); }
   .stories p { font-size: calc(var(--body) * .92); line-height: 1.45; }
   .tag { font-size: calc(var(--small) * .9); }
-  .send .pill { width: 100%; }
+  form > .half { grid-column: 1 / -1; }
+  .chips { display: grid; grid-template-columns: 1fr 1fr; }
+  .send .pill { width: 100%; min-height: 48px; }
 }
 @media (max-width: 680px) and (max-height: 700px) {
-:root { --h1: calc(42px * var(--h1-s, 1)); --big: calc(31px * var(--big-s, 1)); }
+  :root { --h1: calc(34px * var(--h1-s, 1)); --big: calc(25.5px * var(--big-s, 1)); }
   .hero-copy { padding-top: 84px; }
   .slot-hero { left: 83%; top: 61svh; width: 84px; }
 }
@@ -453,24 +469,35 @@ textarea { resize: vertical; min-height: 128px; }
 :root:not([data-look="pine"]) .drive .sky { --land: 63%; }
 :root:not([data-look="pine"]):is(.still, :not(.js)) .drive > .drive-copy { background: #3b5873; }
 :root:not([data-look="pine"]) .contact { background: #eee0d6; }
-:root:not([data-look="pine"]) .contact .sky { background: linear-gradient(var(--paper), #e0e7e9 26%, #eee2d9 60%, #f0c6b5 calc(100% - 960 * var(--art))); }
+:root:not([data-look="pine"]) .contact .sky { background: linear-gradient(var(--paper), #e0e7e9 calc((100% - 960 * var(--art)) * .38), #eee2d9 calc((100% - 960 * var(--art)) * .8), #f0c6b5 calc(100% - 960 * var(--art))); }
 @media (max-width: 1000px) {
   :root:not([data-look="pine"]) { --shade-a: 1; }
   :root:not([data-look="pine"]) .room { --wall: #2d4030; }
 }
 
-/* ---------- Midjourney ----------
-   Deep rose dusk, with Midjourney's farmhouse at the top of the page. source/midjourney.py prepares the picture. */
-:root[data-look="midjourney"] { --open-x: .85; --still-night: url("../assets/img/midjourney/still-night.webp"); }
+/* ---------- Midjourney's pictures ----------
+   Deep rose dusk, with Midjourney's farmhouse at the top of the page. source/midjourney.py prepares the picture.
+   "midjourney" is the set before this one, and "new" the newest. */
+:root:is([data-look="new"], [data-look="midjourney"]) { --open-x: .85; --still-night: url("../assets/img/midjourney/still-night.webp"); }
 /* Its hills are lower, so the rose sits lower too. Under the rose is pale haze, which shows as the far hills sink. */
-:root[data-look="midjourney"] .hero .sky { --land: (100% - 545 * var(--open)); background: linear-gradient(#3b5873, #47667f calc(var(--land) * .3), #526c80 calc(var(--land) * .54), #63717a calc(var(--land) * .70), #997f76 calc(var(--land) * .80), #b5736a calc(var(--land) * .88), #ad8a7c calc(var(--land) * .96), #a0a09a calc(var(--land) * 1.06), #93a3a2); }
-@media (min-width: 1001px) { :root[data-look="midjourney"] .slot-hero { left: 79%; top: clamp(140px, 27.5svh, 300px); } }      /* clear of the tall pines */
+:root:is([data-look="new"], [data-look="midjourney"]) .hero .sky { --land: (100% - 545 * var(--open)); background: linear-gradient(#3b5873, #47667f calc(var(--land) * .3), #526c80 calc(var(--land) * .54), #63717a calc(var(--land) * .70), #997f76 calc(var(--land) * .80), #b5736a calc(var(--land) * .88), #ad8a7c calc(var(--land) * .96), #a0a09a calc(var(--land) * 1.06), #93a3a2); }
+@media (min-width: 1001px) { :root:is([data-look="new"], [data-look="midjourney"]) .slot-hero { left: 71.5%; top: clamp(150px, 23.5svh, 260px); } }      /* clear of the tall pines */
 @media (max-width: 1000px) {
-  :root[data-look="midjourney"] { --open: max(100vw / 2944, .047svh); }      /* a little smaller, so the whole house fits on a phone */
-  :root[data-look="midjourney"] .hero { --open-x: .93; height: calc(clamp(116px, 17svh, 190px) + 3.03 * var(--h1) + 150px + 900 * var(--open)); }      /* and lower, so the words sit on open sky */
-  :root[data-look="midjourney"] .slot-hero { top: clamp(140px, 25svh, 290px); }
+  :root:is([data-look="new"], [data-look="midjourney"]) { --open: max(100vw / 2944, .047svh); }      /* a little smaller, so the whole house fits on a phone */
+  :root:is([data-look="new"], [data-look="midjourney"]) .hero { --open-x: .93; height: calc(clamp(116px, 17svh, 190px) + 3.03 * var(--h1) + 230px + 900 * var(--open)); }      /* and lower, so the words sit on open sky */
+  :root:is([data-look="new"], [data-look="midjourney"]) .slot-hero { left: 73%; top: clamp(140px, 22svh, 270px); }
 }
 @media (max-width: 680px) {
-  :root[data-look="midjourney"] .hero { height: 113svh; }
-  :root[data-look="midjourney"] .slot-hero { top: 54svh; }
+  :root:is([data-look="new"], [data-look="midjourney"]) .hero { height: 113svh; }
+  :root:is([data-look="new"], [data-look="midjourney"]) .slot-hero { top: 54svh; }
 }
+
+/* ---------- the newest set ----------
+   A finer picture at the top, Midjourney's moon with its own light, its street, and its morning valley. The scripts in
+   source/ prepare them: midjourney.py, moon.py, street.py and morning.py. */
+:root[data-look="new"] {
+  --sky-moon: url("../assets/img/new/moon.webp");
+  --still-night: url("../assets/img/new/still-night.webp"); --still-morning: url("../assets/img/new/still-morning.webp"); --still-drive: url("../assets/img/new/still-drive.webp");
+}
+:root[data-look="new"] .moon .glow { inset: -59%; background: url("../assets/img/new/glow.webp") center / 100% 100% no-repeat; -webkit-mask: none; mask: none; }      /* 2.18 moons wide, as in js/scene.js */
+:root[data-look="new"] .contact .sky { background: linear-gradient(var(--paper), #e3e8e8 calc((100% - 920 * var(--art)) * .38), #efe2d8 calc((100% - 920 * var(--art)) * .74), #f0c4ae calc(100% - 920 * var(--art))); }

@@ -1,38 +1,51 @@
 # Golden Dot, round five
 
-Round four with a second headline font to choose from: **Sentient**, next to Season Mix. Everything else is the same as in `round-4/golden-dot/`.
+Round four with a new set of pictures from Midjourney, a smaller type scale, and calmer details. The set of pictures from before is still here, one click away.
+
+## Going back to the previous pictures
+
+Pictures is the first thing in the Adjust panel: **New pictures** (the standard set), **Previous pictures**, **Deep rose dusk** and **Muted pine**. The panel remembers the choice in that browser, and `?look=midjourney` in the address opens the previous set directly. To make the previous set the standard one, change `data-look="new"` to `data-look="midjourney"` at the top of `index.html`. No picture of the previous set was changed.
+
+| Set | `data-look` | Its own pictures |
+| --- | --- | --- |
+| New pictures | `new` | opening, moon and its light, street, morning valley, in `assets/img/new/` |
+| Previous pictures | `midjourney` | opening, in `assets/img/midjourney/` |
+| Deep rose dusk | `dusk` | everything, in `assets/img/dusk/` |
+| Muted pine | `pine` | everything, in `assets/img/` |
+
+What a Midjourney set doesn't have, it takes from Deep rose dusk: the teens, the woman, the family, the room and the nine small scenes. `PAINTED` in `js/scene.js` lists the pictures each set has. To add one, save it under the same name in the folder of that set and add its name there.
+
+## Type
+
+Headlines are in Hedvig Letters Serif for now, with Geist for the rest. The scale starts from body 16 and ratio 1.25, and the H1 is 1.25 times the H2. In a window 1728 px wide that gives 80.4, 64.3, 56.1, 40, 26.1, 25.2, 16, 13.6 and 12.2 px. The sizes are at the top of `css/site.css`, and `STYLES` in `js/adjust.js` holds the same numbers for the panel.
+
+## What the moon does
+
+`js/moon.js` explains the attributes. New in this round:
+
+- The full stop under the opening is printed on the page from the start (`data-print`). The moon lifts it off when it leaves for "Who I work with".
+- The circles open with an exponential ease-out that takes about a second: half of the circle is there after a tenth of a second. The moon phase between Teens, Women and Families has the same speed, and leans over by 27 degrees.
+- In "How it starts" the moon passes behind the dark section to the round light in the picture (`data-behind`). The room is dark until it gets there. `room-dark.webp` is that picture with the light off, made by `source/room_dark.py`.
+- The dot of the logo at the bottom fades in and moves up a little (`data-rise`).
 
 ## Switching headline fonts
 
-The Headline font switch is in the Adjust panel, with a weight slider below it. Sentient is a variable font, so the slider takes every number from 200 to 700. It has no width axis. Each font keeps its own headline sizes, weights and spacing, so both can be tuned and then compared. Adding `?font=sentient` or `?font=season` to the address opens one of them directly.
+The Headline font switch is in the Adjust panel: Hedvig, Season Mix and Sentient, with a weight slider for the last two. Season Mix only shows on computers that have it installed. Sentient is a variable font, so the slider takes every number from 200 to 700. Each font keeps its own headline sizes, weights and spacing. `?font=season` or `?font=sentient` in the address opens one directly.
 
 In the code, the font is `data-face` on `<html>`. To make Sentient the standard, put `data-face="sentient"` in `index.html` and the picked weight in the `data-face="sentient"` block of `css/site.css`.
 
 Sentient's license (ITF Free Font License 2.0, from Fontshare) allows using it on your own website, but not passing the file on through a repository. This repository is public, so the file is left out of it. To see Sentient on your computer, copy `Sentient-Variable.woff2` from the Fontshare download into `assets/fonts/`; git ignores it. Without that file, the page loads the font from Fontshare's own server.
 
-## Themes
+## The code behind the sets
 
-The round-three site with two more themes. **Deep rose dusk** is the standard one: a dusky blue sky with deep rose above the hills, forest green land and houses, and amber light in the windows. **Midjourney** is Deep rose dusk with new pictures from Midjourney, one at a time; so far that is the farmhouse at the top of the page. **Muted pine** is the look from round three, unchanged. Everything about the page that is not listed here works as described in `round-3/golden-dot/README.md`.
+Everything about the page that is not listed here works as described in `round-3/golden-dot/README.md`.
 
-## Switching themes
-
-The Theme switch is at the top of the Adjust panel. It keeps the choice in that browser. Adding `?look=pine`, `?look=midjourney` or `?look=dusk` to the address opens one of them directly.
-
-In the code, the theme is `data-look` on `<html>`, set at the top of `index.html`:
-
-| What | Muted pine | Deep rose dusk |
+| What | Muted pine | The others |
 | --- | --- | --- |
-| Colors and skies | the rules in `css/site.css` | the "Deep rose dusk" block of `css/site.css`, which only holds what differs |
-| Hills behind the street and in the morning | `HILLS.pine` in `js/scene.js` | `HILLS.dusk` |
-| Pictures | `assets/img/` | the same names in `assets/img/dusk/` |
+| Colors and skies | the rules in `css/site.css` | the "Deep rose dusk" block of `css/site.css`, which only holds what differs, and after it the blocks for the two Midjourney sets |
+| Hills behind the street and in the morning | `HILLS.pine` in `js/scene.js` | `HILLS.dusk`; the new set has its own morning, `VALLEY` |
 
-Midjourney uses everything from Deep rose dusk, except the pictures named in `PAINTED` in `js/scene.js`. Those are in `assets/img/midjourney/`. The "Midjourney" block at the end of `css/site.css` places the picture, its sky and its moon.
-
-`KM.setLook('pine')` in `js/site.js` fetches the other pictures first and then changes the whole page at once.
-
-To keep only Deep rose dusk later: delete the Midjourney block and folder, move the Deep rose dusk block in `css/site.css` up into the first rules, replace the pictures in `assets/img/` with the ones in `assets/img/dusk/`, let `art()` in `js/scene.js` leave out the `dusk/` folder, and delete the switch in `js/adjust.js`.
-
-Settings from the Adjust panel are saved apart from round three. Type settings apply to every theme. Colors, tint and grain belong to the theme they were picked in, and "Copy my settings" names the theme.
+`KM.setLook('midjourney')` in `js/site.js` fetches the other pictures first and then changes the whole page at once. Settings from the Adjust panel are saved apart from earlier rounds. Type settings apply to every set. Colors, tint and grain belong to the set they were picked in.
 
 ## Making the pictures again
 
@@ -45,12 +58,29 @@ python plates.py ../assets/img                           # backgrounds of the sm
 node stills.js http://localhost:8000/round-5/golden-dot/ ../assets/img   # for browsers without WebGL
 ```
 
-The picture at the top of the Midjourney theme is prepared by `midjourney.py`. It cuts the sky away, takes off most of the grain, and gives the pines, grass, hills and house the average colors they have in a second picture. Red lamplight becomes amber. Then it cuts the picture into four layers, `o_far`, `o_ridge`, `o_pines` and `o_lawn`, which move at different speeds as the page scrolls. The speeds are in `PIECES` in `js/scene.js`. Nothing is redrawn, except the few hidden pixels behind an edge, which continue the color next to them. A larger version of the same picture can go straight in, but a different picture needs its own outlines at the top of each part:
+### The new set
+
+The originals are `hero.png`, `moon.png`, `houses-0.png` to `houses-3.png` and `morning-hills.png`. COLORS is a picture with the colors to match.
+
+```
+python midjourney.py hero.png COLORS.png ../assets/img new      # hero.png made 2912 px wide first
+python moon.py moon.png ../assets/img
+python street.py FOLDER ../assets/img
+python morning.py morning-hills.png ../assets/img
+python room_dark.py ../assets/img
+node stills.js http://localhost:8000/round-5/golden-dot/ ../assets/img new
+```
+
+Each script says at the top what it does. They cut the sky away, match the colors to the opening, and cut the picture into layers that move at different speeds. The outlines in them fit these pictures only. The left half of `houses-0.png` is left out, because Midjourney painted a tree and a house there on top of each other.
+
+### The previous set
+
+The picture at the top of the page is prepared by `midjourney.py`. It cuts the sky away, takes off most of the grain, and gives the pines, grass, hills and house the average colors they have in a second picture. Red lamplight becomes amber. Then it cuts the picture into four layers, `o_far`, `o_ridge`, `o_pines` and `o_lawn`, which move at different speeds as the page scrolls. The speeds are in `PIECES` in `js/scene.js`. Nothing is redrawn, except the few hidden pixels behind an edge, which continue the color next to them. A larger version of the same picture can go straight in, but a different picture needs its own outlines at the top of each part:
 
 ```
 python midjourney.py VALLEY.png COLORS.png ../assets/img
 node stills.js http://localhost:8000/round-5/golden-dot/ ../assets/img midjourney
 ```
 
-`ref-*.jpg` are the style references for the round-five Midjourney prompts. `ref-hero.jpg` is the top of the page in the Midjourney theme at 1472 x 824, without the words, the menu and the moon. `ref-porch.jpg` is the house from the same screenshot at twice the size. `ref-moon.jpg` is `deep-moon-light.jpg` from round four with finer grain.
+`ref-*.jpg` are the style references for the round-five Midjourney prompts. `ref-hero.jpg` is the top of the page in the previous set at 1472 x 824, without the words, the menu and the moon. `ref-porch.jpg` is the house from the same screenshot at twice the size. `ref-moon.jpg` is `deep-moon-light.jpg` from round four with finer grain.
 

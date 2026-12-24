@@ -1,12 +1,13 @@
 """Prepares Midjourney's farmhouse in the valley for the top of the page, in the Midjourney theme.
-python midjourney.py VALLEY.png COLORS.png <img folder>      (numpy, scipy, opencv, Pillow)
+python midjourney.py VALLEY.png COLORS.png <img folder> [new]      (numpy, scipy, opencv, Pillow)
 
 VALLEY.png is the picture from Midjourney, in any size: the few outlines below were read off a 1456 x 816 copy and are scaled.
 COLORS.png is the picture whose colors it should have (2944 px wide). Nothing is redrawn. The sky is cut away, so the moon can set
 behind the trees and the sky of Deep rose dusk shows, most of the grain is taken off, and each part of the picture gets the average
 color and contrast of the same part of COLORS.png. Then it is cut into four pieces that move at their own speed as the page scrolls:
 the far hills, the nearer ridge, the pines, and the lawn with the house. Laid on each other they are the whole picture again. Writes
-midjourney/o_far, o_ridge, o_pines and o_lawn.webp and prints their places for js/scene.js."""
+midjourney/o_far, o_ridge, o_pines and o_lawn.webp and prints their places for js/scene.js.
+With `new` it takes the second version of the picture, hero.png, and writes to new/. There the house is a little smaller."""
 import os
 import sys
 
@@ -18,13 +19,24 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from relight import hexrgb, lab, rgb, ss
 
 SRC, COLORS, IMG = sys.argv[1:4]
+NEW = sys.argv[4:] == ['new']
 W = 1456
-SAVED = 2944 * .82                   # width of the whole picture in the saved piece, as in js/scene.js
+RES = 1.1 if NEW else .82            # saved pixels per pixel of the 2944 px wide opening, as in js/scene.js
+SAVED = 2944 * RES
 
 raw = cv2.cvtColor(cv2.imread(SRC), cv2.COLOR_BGR2RGB)
 h, w = raw.shape[:2]
 k = w / W
-blur = lambda a, s: cv2.GaussianBlur(a.astype(np.float32), (0, 0), max(.3, s * k))
+
+
+def blur(a, s):
+    a, s = a.astype(np.float32), max(.3, s * k)
+    if not NEW or s < 14:
+        return cv2.GaussianBlur(a, (0, 0), s)
+    small = cv2.resize(a, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA)             # wide ones at a quarter of the size, which is much faster
+    return cv2.resize(cv2.GaussianBlur(small, (0, 0), s / 4), a.shape[::-1], interpolation=cv2.INTER_LINEAR)
+
+
 yy, xx = np.mgrid[0:h, 0:w].astype(np.float32) / k
 line = lambda pts: np.interp(np.arange(w) / k, *zip(*pts))[None]
 box = lambda x0, y0, x1, y1: (slice(int(y0 * k), int(y1 * k)), slice(int(x0 * k), int(x1 * k)))
@@ -57,6 +69,8 @@ o, c = lab(raw.astype(np.float32) / 255), lab(calm.astype(np.float32) / 255)
 
 GRASS = [(0, 520), (60, 533), (120, 546), (200, 567), (300, 592), (345, 603), (420, 619), (500, 638), (560, 652), (640, 664), (700, 662), (760, 656), (820, 652), (900, 645), (1000, 639), (1040, 636), (1067, 634.5), (1339, 640), (1380, 646), (1430, 651), (1456, 652)]
 HOUSE = [(1067, 583.5), (1080, 577.5), (1105, 567.5), (1105, 551), (1097.5, 550), (1136, 495.8), (1315.5, 495.8), (1344, 549), (1339.5, 552), (1339.5, 637.5), (1241, 637.5), (1241, 634), (1067, 634)]
+if NEW:
+    HOUSE = [(1000 + (278 + ((x - 1000) * 2 - 277) * .9544) / 2, 470 + (71 + ((y - 470) * 2 - 53) * .948) / 2) for x, y in HOUSE]
 SKYLINE = [(0, 548), (110, 548), (145, 539), (160, 537.5), (175, 531), (205, 527.5), (240, 518.5)]     # the left end of the far hills, which is as pale as the sky there
 grass = ss(-3, 5, yy - line(GRASS))
 house = np.zeros((h, w), np.uint8)
@@ -134,7 +148,7 @@ thin = lambda m: cv2.erode(m.astype(np.uint8), np.ones((3, 3), np.uint8))
 wide = lambda m, r: cv2.dilate(m.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * max(1, round(r * k)) + 1,) * 2))
 NEAR, FAR = (3, 7, 16, 40), (2.5, 5, 10, 24, 60, 120)
 RIDGE = [(330, 607), (350, 601), (372, 593), (390, 591), (410, 588), (426, 585), (435, 582), (448, 586), (460, 582), (473, 577), (488, 581), (506, 583), (519, 577), (538, 573), (560, 569), (568, 568), (580, 570), (592, 574), (660, 580), (1456, 590)]
-FOOT = [(0, 900), (1066, 900), (1067, 633), (1241, 633), (1339, 636.5), (1340, 900), (1456, 900)]      # the grass right under the house
+FOOT = [(0, 900), (1072, 900), (1073, 634.5), (1238, 634.5), (1331, 637), (1332, 900), (1456, 900)] if NEW else [(0, 900), (1066, 900), (1067, 633), (1241, 633), (1339, 636.5), (1340, 900), (1456, 900)]      # the grass right under the house
 crest = yy - line(RIDGE)
 
 # the lawn, with the blades of grass along its edge, and the house
@@ -169,6 +183,13 @@ ridge = np.where(crest < -7, 0, np.where(crest > 6, 1, ss(.25, .8, between(smoot
 ridge = np.where(seen | (crest > 6), ridge, ss(-1, 1, crest))
 hills_ = mix(ss(-1, 1, yy - line(SKYLINE)), np.maximum(land, bank > -4).astype(np.float32), ss(205, 238, xx))
 hills_ = np.where((xx < 640) & (pines_ < .5), hills_, ss(-1, 1, yy - 521.5 - (xx - 640) * .02) * ss(762, 720, xx))
+if NEW:                                                                                  # the mist on these hills is as rose as the sky in places, so everything under their top is hill
+    at = np.arange(250, 632, 4)
+    top = [np.argmax(blur(land, 2)[:, int(x * k)] > .6) / k for x in at]
+    top = cv2.medianBlur(np.float32(top)[None], 5)[0]
+    top = np.interp(np.arange(w) / k, np.append(at, [690, 720]), np.append(top, [523.5, 524]))
+    hills_ = mix(hills_, ss(-1.2, 1.2, yy - top[None] - .6) * ss(762, 720, xx), ss(596, 612, xx))
+    hills_ = np.maximum(hills_, ss(3, 6, yy - top[None]) * ss(215, 250, xx) * ss(762, 720, xx))
 
 
 def loose(v, a, solid, under):
@@ -203,12 +224,12 @@ rng = np.random.default_rng(5)
 fine = cv2.GaussianBlur(rng.standard_normal(size[::-1]).astype(np.float32), (0, 0), .8)
 fine *= .008 / fine.std()                                                               # an even, quiet grain over everything
 for name, color, alpha, place in PIECES:
-    x0, y0, x1, y1 = [round(v * .82) for v in place]                                    # whole pixels, so the pieces fit exactly
+    x0, y0, x1, y1 = [round(v * RES) for v in place]                                    # whole pixels, so the pieces fit exactly
     big = cv2.resize(lab(np.clip(color, 0, 1)).astype(np.float32), size, interpolation=cv2.INTER_LANCZOS4)
     a = cv2.resize(alpha.astype(np.float32), size, interpolation=cv2.INTER_CUBIC).clip(0, 1)
     big[..., 0] += .35 * (big[..., 0] - cv2.GaussianBlur(big[..., 0], (0, 0), 1.6 * f / 1.66)) + fine      # a little crisper, because it is shown larger than it was painted
     im = np.dstack([(np.clip(rgb(big), 0, 1) * 255 + .5), a * 255 + .5]).astype(np.uint8)[y0:y1, x0:x1]
     im[im[..., 3] == 0, :3] = 34
-    p = os.path.join(IMG, 'midjourney', f'o_{name}.webp')
+    p = os.path.join(IMG, 'new' if NEW else 'midjourney', f'o_{name}.webp')
     Image.fromarray(im).save(p, quality=74, method=6, alpha_quality=90)
     print('o_' + name, im.shape[1], im.shape[0], 'at', *place[:2], os.path.getsize(p) // 1024, 'KB')
