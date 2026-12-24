@@ -8,12 +8,27 @@ Pictures is the first thing in the Adjust panel: **New pictures** (the standard 
 
 | Set | `data-look` | Its own pictures |
 | --- | --- | --- |
-| New pictures | `new` | opening, moon and its light, street, morning valley, in `assets/img/new/` |
+| New pictures | `new` | opening, moon and its light, pale moon for the morning, street, morning valley, in `assets/img/new/`, and the nine "carrying" scenes, in `assets/img/new/small/` |
 | Previous pictures | `midjourney` | opening, in `assets/img/midjourney/` |
 | Deep rose dusk | `dusk` | everything, in `assets/img/dusk/` |
 | Muted pine | `pine` | everything, in `assets/img/` |
 
-What a Midjourney set doesn't have, it takes from Deep rose dusk: the teens, the woman, the family, the room and the nine small scenes. `PAINTED` in `js/scene.js` lists the pictures each set has. To add one, save it under the same name in the folder of that set and add its name there.
+What a Midjourney set doesn't have, it takes from Deep rose dusk: the teens, the woman, the family and the room, and in the previous set the nine small scenes too. `PAINTED` in `js/scene.js` lists the pictures each set has. To add one, save it under the same name in the folder of that set and add its name there.
+
+## Color harmony
+
+The second group in the Adjust panel, for every set of pictures. The windows in the pictures are orange, the moon is pale and the logo is a mustard yellow. Each option lets one of them set the hue for all the warm colors:
+
+| Option | `data-harmony` | Hue | What changes |
+| --- | --- | --- | --- |
+| As it is | none | | nothing, this is the standard |
+| Logo leads | `logo` | 82° | windows, lamps and moon turn to the yellow of the logo |
+| Windows lead | `windows` | 68° | logo, circles, buttons and lines turn to the amber of the windows, which is the opposite of the dusk blue |
+| Moon leads | `moon` | 75° | everything turns to the pale gold of the moon, and the windows get softer |
+
+`?harmony=windows` in the address opens one directly. To make one the standard, put `data-harmony="windows"` on `<html>` in `index.html`. The colors of the page are in the harmony block of `css/site.css`. The pictures are recolored in the browser by `warm()` in `js/scene.js`, with the numbers in `HARMONIES`: it only touches the warm light and leaves the rose of the sky, the greens and the blues alone. Without WebGL, only the colors of the page change.
+
+The gold outlines (circles, the "Reach out" button, small rings) have the color of the logo: `--brass` is `var(--gold)`.
 
 ## Type
 
@@ -26,13 +41,14 @@ Headlines are in Hedvig Letters Serif for now, with Geist for the rest. The scal
 - The full stop under the opening is printed on the page from the start (`data-print`). The moon lifts it off when it leaves for "Who I work with".
 - The circles open with an exponential ease-out that takes about a second: half of the circle is there after a tenth of a second. The moon phase between Teens, Women and Families has the same speed, and leans over by 27 degrees.
 - In "How it starts" the moon passes behind the dark section to the round light in the picture (`data-behind`). The room is dark until it gets there. `room-dark.webp` is that picture with the light off, made by `source/room_dark.py`.
-- The dot of the logo at the bottom fades in and moves up a little (`data-rise`).
+- The dot of the logo at the bottom fades in and moves up a little (`data-rise`), with an exponential ease-out that is most of the way there in a tenth of a second.
+- In the morning at the bottom, the new set has its own pale moon, `new/moon-day.webp`. Its shadow is see-through, so the sky shows there.
 
 ## Switching headline fonts
 
-The Headline font switch is in the Adjust panel: Hedvig, Season Mix and Sentient, with a weight slider for the last two. Season Mix only shows on computers that have it installed. Sentient is a variable font, so the slider takes every number from 200 to 700. Each font keeps its own headline sizes, weights and spacing. `?font=season` or `?font=sentient` in the address opens one directly.
+The Headline font switch is in the Adjust panel: Hedvig, Season Mix, Newsreader, Recoleta and Sentient, with a weight slider for the fonts that have more than one. Season Mix and Recoleta are paid fonts. Their files are not in this repository and must not be, so they only show on computers that have them installed, in Chrome. Newsreader is free (SIL Open Font License, `assets/fonts/newsreader-OFL.txt`), from 200 to 800, and starts at 460. Sentient is a variable font, so the slider takes every number from 200 to 700. Each font keeps its own headline sizes, weights and spacing. `?font=season`, `newsreader`, `recoleta` or `sentient` in the address opens one directly.
 
-In the code, the font is `data-face` on `<html>`. To make Sentient the standard, put `data-face="sentient"` in `index.html` and the picked weight in the `data-face="sentient"` block of `css/site.css`.
+In the code, the font is `data-face` on `<html>`. To make another font the standard, for example Newsreader, put `data-face="newsreader"` in `index.html` and the picked weight in its block of `css/site.css`.
 
 Sentient's license (ITF Free Font License 2.0, from Fontshare) allows using it on your own website, but not passing the file on through a repository. This repository is public, so the file is left out of it. To see Sentient on your computer, copy `Sentient-Variable.woff2` from the Fontshare download into `assets/fonts/`; git ignores it. Without that file, the page loads the font from Fontshare's own server.
 
@@ -60,18 +76,19 @@ node stills.js http://localhost:8000/round-5/golden-dot/ ../assets/img   # for b
 
 ### The new set
 
-The originals are `hero.png`, `moon.png`, `houses-0.png` to `houses-3.png` and `morning-hills.png`. COLORS is a picture with the colors to match.
+The originals are `hero.png`, `moon.png`, `moon-alt.png`, `houses-0.png` to `houses-3.png`, `morning-hills.png` and a folder with the nine "carrying" pictures. COLORS is a picture with the colors to match.
 
 ```
 python midjourney.py hero.png COLORS.png ../assets/img new      # hero.png made 2912 px wide first
-python moon.py moon.png ../assets/img
+python moon.py moon.png ../assets/img moon-alt.png
 python street.py FOLDER ../assets/img
 python morning.py morning-hills.png ../assets/img
 python room_dark.py ../assets/img
+python carrying.py CARRYING ../assets/img              # or only one: anxiety depression adhd ...
 node stills.js http://localhost:8000/round-5/golden-dot/ ../assets/img new
 ```
 
-Each script says at the top what it does. They cut the sky away, match the colors to the opening, and cut the picture into layers that move at different speeds. The outlines in them fit these pictures only. The left half of `houses-0.png` is left out, because Midjourney painted a tree and a house there on top of each other.
+Each script says at the top what it does. They cut the sky away, match the colors to the opening, and cut the picture into layers that move at different speeds. The outlines in them fit these pictures only. `carrying.py` also cuts out what moves in a small scene (leaves, cloud, car, boat, birds, kite, tree) and fills the picture in behind it; `js/carrying.js` moves the pieces. The left half of `houses-0.png` is left out, because Midjourney painted a tree and a house there on top of each other.
 
 ### The previous set
 

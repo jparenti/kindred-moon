@@ -10,6 +10,26 @@
   const VERT = `#version 300 es
   in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
 
+  /* Color harmony: turns every warm light in a picture (windows, lamps, leaves, the moon) toward one hue, in OKLCH. The rose of the
+     sky, the greens and the blues stay as they are. uWarm = the hue in degrees, how far it goes there, how strong the color
+     should be, and how much lighter it gets. */
+  const WARM = `
+  uniform vec4 uWarm;
+  vec3 warm(vec3 c){
+    if (uWarm.y <= 0.) return c;
+    vec3 r = mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c));
+    vec3 q = pow(max(vec3(0.), r * mat3(.4122214708, .5363325363, .0514459929, .2119034982, .6806995451, .1073969566, .0883024619, .2817188376, .6299787005)), vec3(1. / 3.));
+    vec3 k = q * mat3(.2104542553, .793617785, -.0040720468, 1.9779984951, -2.428592205, .4505937099, .0259040371, .7827717662, -.808675766);
+    float C = length(k.yz), h = degrees(atan(k.z, k.y)), from = mix(47., 27., max(smoothstep(.095, .14, C), 1. - smoothstep(.44, .56, k.x)));
+    float w = smoothstep(.014, .075, C) * smoothstep(from, from + 11., h) * (1. - smoothstep(82., 122., h)) * smoothstep(.28, .5, k.x);
+    if (w <= 0.) return c;
+    h = radians(mix(h, uWarm.x, w * uWarm.y)); C = mix(C, uWarm.z, .42 * w * smoothstep(.04, .13, C)); k.x += uWarm.w * w * (1. - k.x);
+    k = vec3(k.x, C * cos(h), C * sin(h));
+    q = k * mat3(1., .3963377774, .2158037573, 1., -.1055613458, -.0638541728, 1., -.0894841775, -1.291485548);
+    r = max(vec3(0.), (q * q * q) * mat3(4.0767416621, -3.3077115913, .2309699292, -1.2684380046, 2.6097574011, -.3413193965, -.0041960863, -.7034186147, 1.707614701));
+    return clamp(mix(r * 12.92, 1.055 * pow(r, vec3(1. / 2.4)) - .055, step(.0031308, r)), 0., 1.);
+  }`;
+
   const FRAG = `#version 300 es
   precision highp float;
   uniform sampler2D uTex, uNoise;
@@ -20,7 +40,7 @@
   uniform vec4 uMoon;
   uniform vec3 uGround;
   uniform vec2 uFade;
-  out vec4 o;
+  out vec4 o;` + WARM + `
   void main(){
     vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
     vec2 uv = (p - uRect.xy) / uRect.zw;
@@ -55,6 +75,7 @@
         }
         c = mix(c, sum / w, uCalm);
       }
+      c = warm(c);
     }
 
     float f = smoothstep(uFade.x, uFade.y, p.y);
@@ -95,7 +116,8 @@
      PAINTED names the pictures each of them has, in the folder with its name. Everything else in those themes still
      comes from Deep rose dusk. */
   const OPENING = ['o_far', 'o_ridge', 'o_pines', 'o_lawn'];
-  const PAINTED = { new: [...OPENING, 'moon', 'glow', 'd_street1', 'd_street2', 'd_street3', 'h_far', 'h_left', 'h_pines', 'h_meadow'], midjourney: OPENING };
+  const CARRYING = ['anxiety', 'depression', 'adhd', 'transition', 'relationships', 'trauma', 'bipolar', 'hormones', 'lgbtq'].map(n => 'small/bg-' + n);
+  const PAINTED = { new: [...OPENING, 'moon', 'glow', 'moon-day', 'd_street1', 'd_street2', 'd_street3', 'h_far', 'h_left', 'h_pines', 'h_meadow', ...CARRYING], midjourney: OPENING };
   const look = () => { const l = document.documentElement.dataset.look; return l === 'pine' || l === 'dusk' || l === 'midjourney' ? l : 'new'; };
   const base = l => (l === 'pine' ? 'pine' : 'dusk');
   const art = (name, l = look()) => 'assets/img/' + ((PAINTED[l] || []).includes(name) ? l + '/' : l === 'pine' ? '' : 'dusk/') + name + '.webp';      // the pictures that differ between the themes
@@ -135,6 +157,35 @@
     x.scale(.7, .7); x.fillStyle = x.createPattern(h.specks, 'repeat'); x.fillRect(0, 0, 915, 915); x.setTransform(1, 0, 0, 1, 0, 0);
     x.globalCompositeOperation = 'destination-in'; x.imageSmoothingQuality = 'high'; x.drawImage(h.haze, 0, 0, 640, 640);
     return c;
+  }
+
+  /* ---------- color harmony ----------
+     data-harmony on <html>: which of the three warm colors the other two follow. site.css has the colors of the page for each. */
+  const HARMONIES = { logo: [82, .88, .1, 0], windows: [68, .84, .118, 0], moon: [75, .88, .07, .14] };
+  const harmony = () => (document.documentElement.dataset.harmony in HARMONIES ? document.documentElement.dataset.harmony : '');
+  const warmth = () => HARMONIES[harmony()] || [0, 0, 0, 0];
+  /* the same for a picture outside of the landscapes: hands back a canvas, or the picture itself if there is nothing to do */
+  let toner;
+  function tone(img, key = harmony()) {
+    if (!key || !img) return img;
+    try {
+      if (!toner) {
+        const c = document.createElement('canvas'), gl = c.getContext('webgl2', { premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true }), pr = gl.createProgram();
+        [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, `#version 300 es\n  precision highp float; uniform sampler2D uTex; out vec4 o;${WARM}\n  void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec4 t = texelFetch(uTex, ivec2(p.x, textureSize(uTex, 0).y - 1 - p.y), 0); o = vec4(warm(t.rgb) * t.a, t.a); }`]].forEach(([type, src]) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s); });
+        gl.linkProgram(pr); gl.useProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        const a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+        toner = { c, gl, at: gl.getUniformLocation(pr, 'uWarm'), tex: gl.createTexture() };
+      }
+      const { c, gl, at, tex } = toner, out = document.createElement('canvas');
+      c.width = out.width = img.naturalWidth || img.width; c.height = out.height = img.naturalHeight || img.height;
+      gl.viewport(0, 0, c.width, c.height); gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.uniform4f(at, ...HARMONIES[key]); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      out.getContext('2d').drawImage(c, 0, 0);
+      return out;
+    } catch (e) { return img; }
   }
 
   const bitmap = src => fetch(src)
@@ -223,7 +274,7 @@
       gl.uniform2f(u.uRes, W, H);
       gl.uniform1f(u.uGrain, r > 1.4 ? Math.max(1, Math.round(r * .7)) : 1);
       gl.uniform3fv(u.uGround, hex(KM.ground || o.ground));
-      gl.uniform1f(u.uCalm, KM.calm);
+      gl.uniform1f(u.uCalm, KM.calm); gl.uniform4f(u.uWarm, ...warmth());
       gl.uniform2f(u.uFade, (this.h - fade) * r, this.h * r + 1);
       gl.uniform4f(u.uMoon, (state.moonX || 0) * r, 0, W * (this.w < 700 ? .8 : .42), o.moonlight || 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.noiseTex);
@@ -325,5 +376,5 @@
   ];
 
   /* calm: how much the grain in the big pictures is eased, 0 to 1. js/adjust.js can change it, and the ground color. */
-  const KM = window.KM = Object.assign(window.KM || {}, { calm: .3, look, art, Scene, noise, halo, haloPicture, HALO, own: l => (PAINTED[l] || []).includes('glow'), heroLayers, morningLayers, driveLayers });
+  const KM = window.KM = Object.assign(window.KM || {}, { calm: .3, look, art, harmony, tone, Scene, noise, halo, haloPicture, HALO, own: l => (PAINTED[l] || []).includes('glow'), heroLayers, morningLayers, driveLayers });
 })();

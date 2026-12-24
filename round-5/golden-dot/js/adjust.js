@@ -1,4 +1,4 @@
-/* The Adjust panel: flip between the sets of pictures and between the headline fonts, and try type sizes, weights,
+/* The Adjust panel: flip between the sets of pictures, the color harmonies and the headline fonts, and try type sizes, weights,
    spacing, colors, tint and grain on the real page.
    It is only a tool for the design round. To remove it, delete its <script> line in index.html and this
    file. Nothing else depends on it.
@@ -37,6 +37,8 @@
   const FACES = {
     hedvig: { name: 'Hedvig', css: '"Hedvig KM", Georgia, serif', from: 400, to: 400, step: 1, weight: 400 },
     season: { name: 'Season Mix', css: '"Season Mix-TRIAL", "Season Mix", "Hedvig KM", Georgia, serif', from: 100, to: 900, step: 10, weight: 400 },
+    newsreader: { name: 'Newsreader', css: '"Newsreader KM", Georgia, serif', from: 200, to: 800, step: 1, weight: 460 },
+    recoleta: { name: 'Recoleta', css: '"Recoleta DEMO", "Recoleta Regular DEMO", "Recoleta", "Hedvig KM", Georgia, serif', from: 400, to: 400, step: 1, weight: 400 },
     sentient: { name: 'Sentient', css: '"Sentient KM", "Hedvig KM", Georgia, serif', from: 200, to: 700, step: 1, weight: 380 }
   };
   const FONTS = {
@@ -53,9 +55,10 @@
   /* ---------- the settings: only what differs from the site is stored ---------- */
   const THEMES = { new: 'New pictures', midjourney: 'Previous pictures', dusk: 'Deep rose dusk', pine: 'Muted pine' };
   const themed = k => /^(--|tint|grain)/.test(k), faced = k => k === 'weight' || /^(h1|h2|big|h3|h4|lead)\.(size|weight|line|track)$/.test(k);
-  let look = KM.look(), store = { type: {}, hedvig: {}, season: {}, sentient: {}, new: {}, midjourney: {}, dusk: {}, pine: {} };
+  let look = KM.look(), store = { type: {}, ...Object.fromEntries(Object.keys(FACES).map(k => [k, {}])), new: {}, midjourney: {}, dusk: {}, pine: {} };
   try { store = { ...store, ...JSON.parse(localStorage.getItem(KEY)) }; } catch (e) { /* private window, or storage is off */ }
   const asked = new URLSearchParams(location.search).get('font');      // ?font=sentient in the address opens it with that font
+  if (KM.harmony()) store.type.harmony = KM.harmony(); else delete store.type.harmony;      // the one the page opened with
   if (asked in FACES) { if (asked === MAIN) delete store.type.face; else store.type.face = asked; }
   const together = () => ({ ...store.type, ...store[store.type.face || MAIN], ...store[look] });
   let set = together();
@@ -149,6 +152,8 @@
     .themes button[aria-checked=true] { background: rgb(229 193 124 / .2); box-shadow: inset 0 0 0 1.5px #e5c17c; }
     .themes i { display: block; width: 100%; height: 44px; border-radius: 5px; }
     .themes [aria-busy=true] { opacity: .55; }
+    .themes i.dots { display: flex; align-items: center; justify-content: center; background: linear-gradient(#3b5873, #63717a); }
+    .dots u { width: 22px; height: 22px; border-radius: 50%; margin: 0 -3px; }
     .faces { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 8px; border-radius: 12px; background: #111613; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); }
     .faces button { display: grid; justify-items: start; gap: 2px; padding: 8px 9px 9px; background: none; border-radius: 9px; text-align: left; line-height: 1.25; }
     .faces button:hover { background: rgb(255 255 255 / .07); }
@@ -175,7 +180,7 @@
   const $ = s => ui.querySelector(s), panel = $('.panel'), box = $('.scroll'), out = $('.out');
   const el = (html, parent) => { const t = document.createElement('template'); t.innerHTML = html.trim(); const n = t.content.firstChild; parent.appendChild(n); return n; };
 
-  const season = hasFont('Season Mix-TRIAL') || hasFont('Season Mix');
+  const season = hasFont('Season Mix-TRIAL') || hasFont('Season Mix'), recoleta = ['Recoleta DEMO', 'Recoleta Regular DEMO', 'Recoleta'].some(hasFont);
   let picked = 'h1', refresh = [], ids = 0;
   const draw = () => refresh.forEach(f => f());
   /* a slider with a number next to it. at() gives the value now, to(v) sets it */
@@ -199,6 +204,13 @@
     refresh.push(() => { const v = at(); well.value = v; if (ui.activeElement !== text) text.value = v; });
   }
 
+  /* the arrow keys move through a group of choices */
+  const arrows = group => group.addEventListener('keydown', e => {
+    if (!/^Arrow/.test(e.key)) return;
+    const all = [...group.children], b = all[(all.indexOf(ui.activeElement) + (/Right|Down/.test(e.key) ? 1 : all.length - 1)) % all.length];
+    e.preventDefault(); b.focus(); b.click();
+  });
+
   /* theme */
   const PREVIEW = { new: 'radial-gradient(circle at 76% 30%, #f3d3a0 6px, transparent 6.7px), linear-gradient(#ffc987, #ffc987) 84% 82% / 7% 12% no-repeat, linear-gradient(#3b5873, #5b7485 30%, #a68879 48%, #b5736a 58%, #1f3a2c 60%, #17291f)', midjourney: 'linear-gradient(#ffc987, #ffc987) 78% 80% / 9% 13% no-repeat, linear-gradient(#3b5873, #5b7485 30%, #a68879 48%, #b5736a 58%, #1f3a2c 60%, #17291f)', dusk: 'linear-gradient(#3b5873, #5b7485 30%, #a68879 48%, #b5736a 58%, #4a6470 66%, #1f3a2c 67%, #17291f)', pine: 'linear-gradient(#465944, #52664e 42%, #a08a6c 56%, #cf8a68 65%, #3a4a3e 67%, #222e27)' };
   el('<h3 id="theme">Pictures</h3>', box);
@@ -208,7 +220,7 @@
     b.addEventListener('click', () => turnTo(k));
     refresh.push(() => { b.setAttribute('aria-checked', look === k); b.tabIndex = look === k ? 0 : -1; });
   });
-  themes.addEventListener('keydown', e => { if (/^Arrow/.test(e.key)) { e.preventDefault(); const b = [...themes.children].find(b => b.tabIndex); b.focus(); b.click(); } });
+  arrows(themes);
   /* The new pictures are fetched first. Then the page changes in one go, with that theme's own colors. */
   async function turnTo(to) {
     if (to === look && !themes.querySelector('[aria-busy=true]')) return;
@@ -221,6 +233,33 @@
     learn(); apply(); build(); draw();
   }
 
+  /* color harmony: the three dots are a lit window, the moon and the logo */
+  const HARMONIES = {
+    '': ['As it is', ['#eb9f58', '#f0d9ae', '#e5c17c'], 'Windows are orange, the moon is pale and the logo is a mustard yellow.'],
+    logo: ['Logo leads', ['#ddaa4c', '#ecdaad', '#e5c17c'], 'The windows, lamps and the moon turn to the yellow of the logo.'],
+    windows: ['Windows lead', ['#eba358', '#f5d7ae', '#eeb773'], 'The logo, circles, buttons and lines turn to the amber of the lit windows, which is the opposite of the dusk blue.'],
+    moon: ['Moon leads', ['#eeb97a', '#f3daae', '#f1cc99'], 'The logo, circles, buttons and lines turn to the pale gold of the moon, and the windows get softer.']
+  };
+  el('<h3 id="harmony">Color harmony</h3>', box);
+  const harmonies = el('<div class="themes" role="radiogroup" aria-labelledby="harmony"></div>', box);
+  Object.entries(HARMONIES).forEach(([k, [name, dots]]) => {
+    const b = el(`<button type="button" role="radio"><i class="dots">${dots.map(c => `<u style="background:${c}"></u>`).join('')}</i>${name}</button>`, harmonies);
+    b.addEventListener('click', () => harmonyTo(k));
+    refresh.push(() => { const on = get('harmony', '') === k; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
+  });
+  arrows(harmonies);
+  const why = el('<p class="note"></p>', box);
+  refresh.push(() => { why.textContent = HARMONIES[get('harmony', '')][2]; });
+  async function harmonyTo(to) {
+    const b = harmonies.children[Object.keys(HARMONIES).indexOf(to)];
+    [...harmonies.children].forEach(c => c.removeAttribute('aria-busy')); b.setAttribute('aria-busy', true);
+    let done = false; try { done = await KM.setLook(look, to); } catch (e) { done = null; }
+    if (done === false) return;
+    b.removeAttribute('aria-busy'); if (done === null) return;
+    if (to) set.harmony = to; else delete set.harmony;
+    learn(); apply(); build(); draw();
+  }
+
   /* headline font */
   el('<h3 id="face">Headline font</h3>', box);
   const faces = el('<div class="faces" role="radiogroup" aria-labelledby="face"></div>', box);
@@ -229,7 +268,7 @@
     b.addEventListener('click', () => faceTo(k));
     refresh.push(() => { b.setAttribute('aria-checked', face() === k); b.tabIndex = face() === k ? 0 : -1; b.firstChild.style.fontWeight = (face() === k ? set.weight : store[k].weight) || f.weight; });
   });
-  faces.addEventListener('keydown', e => { if (/^Arrow/.test(e.key)) { e.preventDefault(); const b = [...faces.children].find(b => b.tabIndex); b.focus(); b.click(); } });
+  arrows(faces);
   /* the font is fetched first, so the words change in one go */
   async function faceTo(to) {
     if (to === face()) return;
@@ -241,7 +280,7 @@
   refresh.push(() => { heavy.hidden = FACES[face()].from === FACES[face()].to; });
   heavy.querySelectorAll('input').forEach(i => refresh.unshift(() => { i.min = FACES[face()].from; i.max = FACES[face()].to; i.step = FACES[face()].step; }));
   const about = el('<p class="note"></p>', box);
-  refresh.push(() => { about.textContent = face() === 'sentient' ? '200 is Extralight, 300 Light, 400 Regular, 500 Medium and 700 Bold. Every number in between works too. 380 is about as heavy as the current headlines.' : face() === MAIN ? 'Hedvig Letters Serif only has one weight.' : season ? 'Weight moves every headline.' : 'Season Mix isn’t showing in this browser, so this is Hedvig Letters Serif, which only has one weight. Chrome shows fonts that are installed on your computer. Safari doesn’t.'; });
+  refresh.push(() => { about.textContent = face() === 'newsreader' ? 'Newsreader is free. Its weight goes from 200 to 800, and 460 is the one used in the font comparison.' : face() === 'recoleta' ? (recoleta ? 'This is the Recoleta that is installed on this computer. It has one weight.' : 'Recoleta isn’t showing in this browser, so this is Hedvig Letters Serif. Open the page in Chrome on the Mac that has it installed.') : face() === 'sentient' ? '200 is Extralight, 300 Light, 400 Regular, 500 Medium and 700 Bold. Every number in between works too. 380 is about as heavy as the current headlines.' : face() === MAIN ? 'Hedvig Letters Serif only has one weight.' : season ? 'Weight moves every headline.' : 'Season Mix isn’t showing in this browser, so this is Hedvig Letters Serif, which only has one weight. Chrome shows fonts that are installed on your computer. Safari doesn’t.'; });
   el('<p class="note">Each font keeps its own sizes, weights and spacing for the headlines.</p>', box);
 
   /* type */
@@ -315,7 +354,7 @@
   $('.side').addEventListener('click', () => panel.classList.toggle('left'));
   ui.addEventListener('keydown', e => { if (e.key === 'Escape') show(false); e.stopPropagation(); });
   const peek = $('.peek'); let kept = null;
-  const hide = () => { if (!kept) { kept = set; set = {}; apply(true); } }, back = () => { if (kept) { set = kept; kept = null; apply(true); draw(); } };
+  const hide = () => { if (!kept) { kept = set; set = {}; apply(true); if (kept.harmony) KM.setLook(look, ''); } }, back = () => { if (kept) { set = kept; kept = null; apply(true); draw(); if (set.harmony) KM.setLook(look, set.harmony); } };
   peek.addEventListener('pointerdown', e => { peek.setPointerCapture(e.pointerId); hide(); });
   ['pointerup', 'pointercancel', 'blur'].forEach(n => peek.addEventListener(n, back));
   peek.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); hide(); } }); peek.addEventListener('keyup', back);
@@ -323,17 +362,17 @@
   let sure = 0;
   $('.reset').addEventListener('click', e => {
     if (!sure) { e.target.textContent = 'Sure?'; sure = setTimeout(() => { e.target.textContent = 'Reset all'; sure = 0; }, 2600); return; }
-    clearTimeout(sure); sure = 0; e.target.textContent = 'Reset all'; Object.keys(FACES).forEach(k => { store[k] = {}; }); set = {}; learn(); apply(); build(); draw(); out.hidden = true;
+    clearTimeout(sure); sure = 0; e.target.textContent = 'Reset all'; Object.keys(FACES).forEach(k => { store[k] = {}; }); set = {}; learn(); apply(); build(); draw(); out.hidden = true; if (KM.harmony()) harmonyTo('');
   });
   /* readable first, then the exact values on the last line */
   const words = () => {
-    const L = [`Golden Dot settings, picked in a ${innerWidth} px wide window`, `Pictures: ${THEMES[look]}`, `Headline font: ${FACES[face()].name}, weight ${get('weight', FACES[face()].weight)}`];
+    const L = [`Golden Dot settings, picked in a ${innerWidth} px wide window`, `Pictures: ${THEMES[look]}`, `Color harmony: ${HARMONIES[get('harmony', '')][0]}`, `Headline font: ${FACES[face()].name}, weight ${get('weight', FACES[face()].weight)}`];
     if ('body' in set || 'ratio' in set) L.push(`Type scale: body ${body()} px, ratio ${ratio()}`);
     Object.keys(STYLES).forEach(k => { const own = Object.keys(set).filter(n => n.startsWith(k + '.')); if (own.length || 'ratio' in set || 'body' in set) L.push(`${STYLES[k][0]}: ${round(size(k), 1)} px` + own.filter(n => !n.endsWith('.size')).map(n => `, ${{ font: 'font', weight: 'weight', line: 'line height', track: 'tracking', case: 'case' }[n.split('.')[1]]} ${set[n]}${n.endsWith('.track') ? 'em' : ''}`).join('')); });
     COLORS.forEach(([n, name]) => { if (n in set) L.push(`${name}: ${set[n]}`); });
     if (get('tint.a', 0)) L.push(`Tint: ${get('tint', standard.tint)}, strength ${set['tint.a']}, ${get('tint.mode', 'soft-light')}, ${get('tint.drive', 1) ? 'opening and drive' : 'opening only'}`);
     ['sky', 'pictures', 'dark', 'light'].forEach(g => { if ('grain.' + g in set) L.push(`Grain, ${g}: ${set['grain.' + g]}`); });
-    if (L.length === 3) L.push('Nothing else has been changed.');
+    if (L.length === 4) L.push('Nothing else has been changed.');
     return L.join('\n') + '\n' + JSON.stringify({ theme: look, ...set });
   };
   $('.copy').addEventListener('click', async () => {

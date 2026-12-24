@@ -4,6 +4,7 @@
    data-face="season" on <html> changes the headlines to Season Mix, a paid font. Its trial license does not
    allow putting it online, so the files are not here: computers that already have it installed show it, and
    everyone else keeps seeing Hedvig, which is sized to take up the same width.
+   data-face="newsreader" and data-face="recoleta" are two more, further down.
    data-face="sentient" changes them to Sentient, a free variable font from Fontshare. Its license allows
    using it on your own website, but not passing the file on in a repository, so the file is not in this one:
    see the README.
@@ -14,6 +15,7 @@
 
 @font-face { font-family: "Hedvig KM"; src: url("../assets/fonts/hedvig-letters-serif.woff2") format("woff2"); font-weight: 400; size-adjust: 92.7%; font-display: swap; }
 @font-face { font-family: "Sentient KM"; src: url("../assets/fonts/Sentient-Variable.woff2") format("woff2"), url("https://cdn.fontshare.com/wf/NY2ZL3ZVCWEGOL6C3UVCNGYW5UU4EWVZ/E62VQS3OCYTBL5HEKIEGN3RTBX7KFK6F/NZPIPWPM74OTNMX6CKNACLBKCGJLJEBU.woff2") format("woff2"); font-weight: 200 700; size-adjust: 92%; font-display: swap; }
+@font-face { font-family: "Newsreader KM"; src: url("../assets/fonts/newsreader.woff2") format("woff2"); font-weight: 200 800; size-adjust: 103%; font-display: swap; }
 @font-face { font-family: "Geist KM"; src: url("../assets/fonts/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
 :root {
@@ -25,7 +27,7 @@
   --wheat: #f3ead8;
   --paper: #f5f3ee;
   --gold: #e5c17c;      /* Moonlight */
-  --brass: #b0915b;
+  --brass: var(--gold);             /* the outlines, in the same yellow */
   --ink: #222e27;       /* the ground, in the evening and in the morning */
   --dusk: #465944;      /* the top of the evening sky */
   --wall: #313724;      /* the room before the lamp */
@@ -75,8 +77,27 @@
   --ease: cubic-bezier(.22, .8, .2, 1);
 }
 
-/* The other two headline fonts to choose from. */
+/* Color harmony: which of the three warm colors leads. The logo's yellow, the light in the windows and the moon are three different
+   hues (83, 66 and 71 degrees). In each of these, the other two move to the hue of the first, in the pictures as well (js/scene.js),
+   and the light sections get a trace of it. Without data-harmony, everything keeps its own color. */
+:root[data-harmony="logo"]:not([data-look="pine"]) { --wheat: #efe6d7; }
+:root[data-harmony="windows"] { --gold: #eeb773; --paper: #f6f2ec; }
+:root[data-harmony="windows"]:not([data-look="pine"]) { --wheat: #f2e3d6; }
+:root[data-harmony="moon"] { --gold: #f1cc99; --paper: #f7f3ed; }
+:root[data-harmony="moon"]:not([data-look="pine"]) { --wheat: #f1e6d8; }
+
+/* The other headline fonts to choose from. Newsreader is free (OFL) and in assets/fonts. Recoleta is a paid font: like Season Mix it only
+   shows on computers that have it installed. */
 :root[data-face="season"] { --serif: "Season Mix-TRIAL", "Season Mix", "Hedvig KM", Georgia, serif; }
+:root[data-face="newsreader"] {
+  --serif: "Newsreader KM", Georgia, serif;
+  --h1-w: 460; --h2-w: 460; --big-w: 460; --h3-w: 460; --h4-w: 440; --lead-w: 440;
+  --h1-ls: -.026em; --h2-ls: -.026em; --big-ls: -.026em; --h3-ls: -.021em; --h4-ls: -.013em; --lead-ls: -.01em;
+}
+:root[data-face="recoleta"] {
+  --serif: "Recoleta DEMO", "Recoleta Regular DEMO", "Recoleta", "Hedvig KM", Georgia, serif;
+  --h1-ls: -.02em; --h2-ls: -.02em; --big-ls: -.02em; --h3-ls: -.016em; --h4-ls: -.01em; --lead-ls: -.008em;
+}
 /* Sentient runs wider, so it is set a little smaller
    (size-adjust above) and tighter. At 380 its strokes are as thick as those of the font it is compared with. */
 :root[data-face="sentient"] {
@@ -148,6 +169,7 @@ section { scroll-margin-top: -76px; }   /* sections start under the header; ever
 .moon .disc { left: 0; top: 0; width: 100%; height: 100%; }
 .moon canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .moon .disc { filter: brightness(calc(1 + .14 * var(--day, 0))) saturate(calc(1 - .38 * var(--day, 0))); opacity: calc(1 - .14 * var(--day, 0)); }      /* paler after sunrise */
+.moon canvas.dawn { inset: -8%; width: 116%; height: 116%; }
 .moon .glow { inset: -170%; border-radius: 0; background: var(--specks) 0 0 / var(--grain-size) var(--grain-size); -webkit-mask: var(--haze) center / 100% 100% no-repeat; mask: var(--haze) center / 100% 100% no-repeat; }
 html:not(.js) .moon, .still .moon { display: none; }
 /* the gold print, for pages without motion */
@@ -500,4 +522,7 @@ textarea { resize: vertical; min-height: 104px; }
   --still-night: url("../assets/img/new/still-night.webp"); --still-morning: url("../assets/img/new/still-morning.webp"); --still-drive: url("../assets/img/new/still-drive.webp");
 }
 :root[data-look="new"] .moon .glow { inset: -59%; background: url("../assets/img/new/glow.webp") center / 100% 100% no-repeat; -webkit-mask: none; mask: none; }      /* 2.18 moons wide, as in js/scene.js */
+:root[data-look="new"] .moon .disc { filter: none; opacity: 1; }      /* its moon at the end is a picture of its own */
+:root[data-look="new"] .slot-dawn { width: clamp(92px, 9.4vw, 162px); }
+:root[data-look="new"]:is(.still, :not(.js)) .slot-dawn { background-image: url("../assets/img/new/moon-day.webp"); background-size: 116% 116%; }
 :root[data-look="new"] .contact .sky { background: linear-gradient(var(--paper), #e3e8e8 calc((100% - 920 * var(--art)) * .38), #efe2d8 calc((100% - 920 * var(--art)) * .74), #f0c4ae calc(100% - 920 * var(--art))); }

@@ -102,22 +102,32 @@
     rise();
     setup('drive', { layers: KM.driveLayers(), ground: ink(), fade: 130, moonlight: .25 });
     setup('morning', { layers: KM.morningLayers(), ground: ink(), fade: 200 });
+    if (KM.harmony()) shift(KM.look(), KM.harmony()).then(() => pictures(KM.look())).catch(() => {});
   });
 
   /* ---------- the theme ----------
      Everything that comes in two versions is fetched first, and then the whole page changes at once. */
   const both = $$('img[src*="/dusk/"], source[srcset*="/dusk/"]').map(e => { const k = e.srcset ? 'srcset' : 'src'; return { e, k, name: e.getAttribute(k).match(/dusk\/(.+)\.webp/)[1] }; });
-  const pictures = look => both.forEach(({ e, k, name }) => { const to = KM.art(name, look); if (e.getAttribute(k) !== to) e.setAttribute(k, to); });
+  const toned = {};      // the same pictures in another color harmony
+  const pictures = look => both.forEach(({ e, k, name }) => { const src = KM.art(name, look), to = toned[KM.harmony() + src] || src; if (e.getAttribute(k) !== to) e.setAttribute(k, to); });
+  const small = matchMedia('(max-width: 1000px)');
+  const shift = async (look, harmony) => {      // only the ones this window shows, and not the dark room
+    if (!harmony) return;
+    const need = both.map(({ name }) => name).filter(n => !n.includes('dark') && (n === 'room' ? !small.matches : n === 'room-s' ? small.matches : true));
+    const from = await Promise.all(need.map(async name => { const i = new Image(); i.src = KM.art(name, look); await i.decode(); return i; }));
+    await Promise.all(from.map(i => { const key = harmony + i.getAttribute('src'); return toned[key] || new Promise(ok => KM.tone(i, harmony).toBlob(b => { toned[key] = URL.createObjectURL(b); ok(); }, 'image/webp', .92)); }));
+  };
   const paint = () => { $('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--dusk').trim(); };
   pictures(KM.look()); paint();
   let turn = 0;
-  KM.setLook = async look => {
+  KM.setLook = async (look, harmony = KM.harmony()) => {
     const me = ++turn, ready = Object.entries(scenes).filter(([, s]) => s.ready);
     const names = both.filter(({ e }) => e.complete && e.naturalWidth).map(({ name }) => name).concat(look === 'pine' ? 'o_sky' : KM.own(look) ? 'glow' : []);      // the other skies are gradients
     const near = names.map(name => { const i = new Image(); i.src = KM.art(name, look); return i.decode().catch(() => {}); });
-    const show = await Promise.all([...ready.map(([n, s]) => s.load(LAYERS[n](look))), KM.scenes.change(look), ...near]);
+    const show = await Promise.all([...ready.map(([n, s]) => s.load(LAYERS[n](look))), KM.scenes.change(look), ...near, shift(look, harmony).catch(() => {})]);
     if (me !== turn) return false;
-    root.dataset.look = look; pictures(look); paint();
+    root.dataset.look = look; if (harmony) root.dataset.harmony = harmony; else delete root.dataset.harmony;
+    pictures(look); paint();
     Object.entries(scenes).forEach(([n, s]) => { s.opts.ground = ink(); if (!s.ready) s.opts.layers = LAYERS[n](look); });
     show.forEach(f => f && f()); KM.moon.light();
     return true;
