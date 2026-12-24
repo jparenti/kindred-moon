@@ -52,5 +52,5 @@ python midjourney.py VALLEY.png COLORS.png ../assets/img
 node stills.js http://localhost:8000/round-5/golden-dot/ ../assets/img midjourney
 ```
 
-`deep-*.jpg` are the style references for the Deep rose dusk Midjourney prompts, moon included. `deep_refs.py` makes them from the site's own pictures, so make them again if the pictures change a lot.
+`ref-*.jpg` are the style references for the round-five Midjourney prompts. `ref-hero.jpg` is the top of the page in the Midjourney theme at 1472 x 824, without the words, the menu and the moon. `ref-porch.jpg` is the house from the same screenshot at twice the size. `ref-moon.jpg` is `deep-moon-light.jpg` from round four with finer grain.
 
