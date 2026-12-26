@@ -14,4 +14,6 @@ exclude:
   - "round-4/*/README.md"
   - round-5/golden-dot/source
   - "round-5/*/README.md"
+  - round-6/golden-dot/source
+  - "round-6/*/README.md"
   - round-3/childhood-memories/source
