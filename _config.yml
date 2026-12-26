@@ -12,4 +12,6 @@ exclude:
   - round-2/moon-in-ink/source
   - "round-3/*/README.md"
   - "round-4/*/README.md"
+  - round-5/golden-dot/source
+  - "round-5/*/README.md"
   - round-3/childhood-memories/source
