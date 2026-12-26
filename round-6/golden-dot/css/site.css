@@ -1,10 +1,11 @@
 /* Kindred Moon, Golden Dot, round six
 
-   Type: Hedvig Letters Serif for headlines, for now, and Geist for everything else. Both are free.
+   Type: TWK Issey for headlines, and Geist for everything else (data-body="issey" on <html> puts the paragraphs in Issey too).
+   Issey is a paid font, and its file is not in this repository. Without it, Hedvig Letters Serif, which is free, takes its place.
    data-face="season" on <html> changes the headlines to Season Mix, a paid font. Its trial license does not
    allow putting it online, so the files are not here: computers that already have it installed show it, and
    everyone else keeps seeing Hedvig, which is sized to take up the same width.
-   data-face="issey", "newsreader" and "recoleta" are three more, further down.
+   data-face="issey" is the standard one, and "newsreader" and "recoleta" are two more, further down. Without data-face it is Hedvig.
    data-face="sentient" changes them to Sentient, a free variable font from Fontshare. Its license allows
    using it on your own website, but not passing the file on in a repository, so the file is not in this one:
    see the README.
@@ -24,7 +25,8 @@
   --sans: "Geist KM", system-ui, sans-serif;
 
   --charcoal: #1c1c1a;
-  --porcelain: #f5f3ee;
+  --logo: #ede6d8;          /* the light letters of the logo, */
+  --porcelain: var(--logo); /* and all light text on the dark sections */
   --wheat: #f3ead8;
   --paper: #f5f3ee;
   --gold: #e5c17c;      /* Moonlight */
@@ -37,7 +39,6 @@
   --cta-text: var(--charcoal);
   --cta-2: var(--charcoal);         /* and the one in the form, on the light sky */
   --cta-2-text: var(--porcelain);
-  --logo: #ede6d8;
   --shade: 50 66 48; --shade-a: 1;                /* a little more evening behind the small words in the opening */
   --veil-dark: 20 29 23;            /* behind the header, over the dark sections */
   --sky-moon: url("../assets/img/moon.webp");
@@ -99,13 +100,19 @@
   --serif: "Recoleta DEMO", "Recoleta Regular DEMO", "Recoleta", "Hedvig KM", Georgia, serif;
   --h1-ls: -.02em; --h2-ls: -.02em; --big-ls: -.02em; --h3-ls: -.016em; --h4-ls: -.01em; --lead-ls: -.008em;
 }
-/* TWK Issey is a paid sans, only for titles and headlines: the paragraphs that open a section go to Geist. Its file may not be on a public
-   server, so it is not in the repository: see the README. */
+/* TWK Issey, the standard one, is a paid sans. The paragraphs that open a section are a good deal larger than the text under them, so the two
+   don't read as one. Its file may not be on a public server, so it is not in the repository, and Hedvig stands in: see the README. */
 :root[data-face="issey"] {
   --serif: "Issey KM", "Hedvig KM", Georgia, serif;
   --h1-ls: -.018em; --h2-ls: -.018em; --big-ls: -.016em; --h3-ls: -.012em; --h4-ls: -.004em;
-  --lead-f: var(--sans); --lead-ls: -.012em; --lead-lh: 1.42;
-  --lead: clamp(17.6px * var(--lead-s, 1), 1.36vw * var(--lead-k, 1), 21px * var(--lead-k, 1));
+  --lead-ls: -.012em; --lead-lh: 1.26;
+  --lead: clamp(21.6px * var(--lead-s, 1), 1.8vw * var(--lead-k, 1), 28.8px * var(--lead-k, 1));
+}
+/* Issey for the paragraphs too. It looks smaller than Geist at the same size, so it is set a little larger. The small capitals stay in Geist. */
+:root[data-body="issey"] {
+  --body-f: "Issey KM", "Geist KM", system-ui, sans-serif; --small-f: var(--body-f);
+  --body: calc(17.6px * var(--body-k, 1)); --body-lh: 1.5; --body-ls: .002em;
+  --small: calc(14.6px * var(--small-k, 1)); --small-ls: .004em;
 }
 /* Sentient runs wider, so it is set a little smaller
    (size-adjust above) and tighter. At 380 its strokes are as thick as those of the font it is compared with. */
@@ -136,7 +143,7 @@ h3, summary { font: var(--h4-w) var(--h4)/var(--h4-lh) var(--h4-f); letter-spaci
 p { text-wrap: pretty; }
 .wrap { padding-inline: var(--edge); }
 .lead, .carry-head p { font: var(--lead-w) var(--lead)/var(--lead-lh) var(--lead-f); letter-spacing: var(--lead-ls); }
-.fine,, .foot-grid { font: var(--small-w) var(--small)/var(--small-lh) var(--small-f); letter-spacing: var(--small-ls); }
+.fine, .foot-grid { font: var(--small-w) var(--small)/var(--small-lh) var(--small-f); letter-spacing: var(--small-ls); }
 .fine { opacity: .78; }
 .bar nav a, .pill { font: var(--label-w) var(--label)/var(--label-lh) var(--label-f); letter-spacing: var(--label-ls); text-transform: var(--label-case); text-decoration: none; }
 :focus-visible { outline: 2px solid var(--brass); outline-offset: 4px; border-radius: 4px; }
@@ -159,7 +166,7 @@ section { scroll-margin-top: -76px; }   /* sections start under the header; ever
 .statement::before, .name::before { -webkit-mask-image: linear-gradient(#000, rgb(0 0 0 / .55) min(80svh, 100%)); mask-image: linear-gradient(#000, rgb(0 0 0 / .55) min(80svh, 100%)); }
 .hero::after, .drive::after, .contact::after { inset: auto 0 0; height: 170px; -webkit-mask-image: linear-gradient(transparent, #000 90%); mask-image: linear-gradient(transparent, #000 90%); }
 .drive::after { grid-area: 1 / 1; align-self: start; position: sticky; top: calc(100svh - 170px); }
-.foot::before { opacity: calc(var(--ground-grain) * .6); }
+.foot::before { top: 1px; -webkit-mask-image: linear-gradient(#000, rgb(0 0 0 / .6) 90%); mask-image: linear-gradient(#000, rgb(0 0 0 / .6) 90%); }      /* starts as strong as it ends in the picture above */
 [data-theme="paper"]:not(.bar)::before, [data-theme="wheat"]:not(.bar)::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--grain) 0 0 / var(--grain-size) var(--grain-size); opacity: var(--paper-grain); }
 .tint { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: var(--tint); opacity: var(--tint-a); mix-blend-mode: var(--tint-mode); -webkit-mask-image: linear-gradient(#000 calc(100% - 220px), transparent); mask-image: linear-gradient(#000 calc(100% - 220px), transparent); }
 .drive .tint { opacity: calc(var(--tint-a) * var(--tint-drive, 1)); }
@@ -240,14 +247,14 @@ h1 { max-width: 9.2em; }
 .about { padding-block: clamp(84px, 12svh, 140px) clamp(72px, 10svh, 120px); }
 .about-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 110px); align-items: center; }
 .faces { position: relative; padding-bottom: 20%; }
-.lens-face { width: 82%; }
-.lens-face { justify-self: start; }
+.faces .lens-face { width: 82%; max-width: none; justify-self: start; }      /* .faces, because .lens comes later in this file */
 .dog { position: absolute; right: 0; bottom: 0; width: 34%; aspect-ratio: 1; }
 .dog img { width: 100%; height: 100%; object-fit: cover; -webkit-mask: url("../assets/img/edge.webp") center / 100% 100%; mask: url("../assets/img/edge.webp") center / 100% 100%; }
 @media (min-width: 1000px) { :root[data-face="sentient"] .about-grid { grid-template-columns: 1fr 1fr; } }   /* Sentient is wider: a little more room keeps “Hi, I’m Francesca.” on one line */
 .about-copy > * + * { margin-top: 20px; }
 .about-copy p { max-width: 34em; }
 .about-copy .lead { max-width: 21em; margin-top: 26px; }
+.about-copy .lead + p { margin-top: 32px; }      /* clearly the next thing, not the same paragraph */
 .about-copy .fine { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--rule); }
 
 /* ---------- 3. services ---------- */
@@ -262,7 +269,7 @@ h1 { max-width: 9.2em; }
 .row-body > div { overflow: hidden; }
 .row.is-open .row-body, html:not(.js) .row-body { grid-template-rows: 1fr; visibility: visible; }
 .row-body p { max-width: 33em; }
-.row-body p:last-child { padding: 12px 0 32px; }
+.row-body p:last-child { padding: 16px 0 32px; }
 .welcome { margin-top: 26px; max-width: 32em; }
 
 .lens { position: relative; width: 100%; max-width: 700px; aspect-ratio: 1; justify-self: end; }
@@ -294,7 +301,7 @@ html:not(.js) .lens img.is-on, .still .lens img.is-on { clip-path: circle(71% at
 .name-grid { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: clamp(32px, 5vw, 84px); }
 .name h2 { max-width: 6em; }
 .name h3 { margin-bottom: 14px; }
-.name p { max-width: 29em; color: rgb(245 243 238 / .8); }
+.name p { max-width: 29em; color: rgb(237 230 216 / .84); }
 
 /* ---------- 5. what you might be carrying ---------- */
 .carry { padding-block: clamp(88px, 14svh, 164px) clamp(110px, 18svh, 200px); }
@@ -327,10 +334,10 @@ html:not(.js) .lens img.is-on, .still .lens img.is-on { clip-path: circle(71% at
 .room .room-copy { z-index: 4; }
 .room-copy { min-height: inherit; padding-block: clamp(100px, 14svh, 150px) 20svh; }
 .room-copy > * { max-width: min(38vw, 620px); }
-.room ol { counter-reset: s; margin-top: clamp(28px, 3.4vw, 52px); border-bottom: 1px solid rgb(245 243 238 / .24); }
-.room li { counter-increment: s; display: grid; grid-template-columns: 52px 1fr; padding: 22px 0; border-top: 1px solid rgb(245 243 238 / .24); }
+.room ol { counter-reset: s; margin-top: clamp(28px, 3.4vw, 52px); border-bottom: 1px solid rgb(237 230 216 / .24); }
+.room li { counter-increment: s; display: grid; grid-template-columns: 52px 1fr; padding: 22px 0; border-top: 1px solid rgb(237 230 216 / .24); }
 .room li::before { content: counter(s); grid-row: span 2; font: var(--h4-w) 26px/1.25 var(--serif); color: var(--gold); }
-.room li p { margin-top: 8px; max-width: 28em; color: rgb(245 243 238 / .86); }
+.room li p { margin-top: 8px; max-width: 28em; color: rgb(237 230 216 / .88); }
 
 /* ---------- 7. fees ---------- */
 .fees { padding-block: clamp(90px, 14svh, 170px) clamp(110px, 17svh, 200px); }
@@ -401,7 +408,7 @@ textarea { resize: vertical; min-height: 104px; }
 .send p { flex: 1 1 16em; max-width: 26em; }
 
 /* ---------- footer ---------- */
-.foot { background: var(--ink); color: var(--porcelain); padding: 40px 0 0; overflow: clip; }
+.foot { margin-top: -1px; background: var(--ink); color: var(--porcelain); padding: 41px 0 0; overflow: clip; }      /* one pixel under the picture, or a thin line of the morning sky can show between the two */
 .foot-grid { display: grid; grid-template-columns: 1.4fr 1fr auto; gap: 32px clamp(32px, 6vw, 110px); }
 .foot p { max-width: 27em; }
 .foot p, .foot address { opacity: .86; }
@@ -538,5 +545,7 @@ textarea { resize: vertical; min-height: 104px; }
 :root[data-look="new"] .moon .glow { background: none; -webkit-mask: none; mask: none; }      /* its painted light, 2.18 moons wide, and under it the haze that goes on from there: js/scene.js */
 :root[data-look="new"] .moon .glow::before { content: ""; position: absolute; inset: 0; background: var(--specks) 0 0 / var(--grain-size) var(--grain-size); -webkit-mask: var(--haze) center / 100% 100% no-repeat; mask: var(--haze) center / 100% 100% no-repeat; }
 :root[data-look="new"] .moon .glow::after { content: ""; position: absolute; inset: 25.23%; background: url("../assets/img/new/glow.webp") center / 100% 100% no-repeat; }
-:root[data-look="new"] .moon .disc { filter: none; opacity: 1; }      /* the same moon in the morning as in the evening */
+:root[data-look="new"] .moon .disc { filter: none; opacity: 1; }      /* it has a lighter picture for the morning: js/moon.js */
+:root[data-look="new"]:is(.still, :not(.js)) .slot-dawn { background-image: url("../assets/img/new/moon-day.webp"); }
+:root[data-look="new"] .moon.is-dawn .glow { filter: saturate(.5) brightness(1.08); }
 :root[data-look="new"] .contact .sky { background: linear-gradient(var(--paper), #e3e8e8 calc((100% - 920 * var(--art)) * .38), #efe2d8 calc((100% - 920 * var(--art)) * .74), #f0c4ae calc(100% - 920 * var(--art))); }

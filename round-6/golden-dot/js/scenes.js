@@ -1,5 +1,6 @@
 /* Nine small storybook scenes. The rule in all of them: something is going on, and the moon
-   stays exactly where it is. Only the last one sets, when you scroll on to the room with the lamp.
+   stays exactly where it is. It only comes up the last little bit as you get there, one scene after
+   the other, and the last one sets when you scroll on to the room with the lamp.
 
    Every scene is drawn in the same space: 0,0 is the middle, the picture is 220 units tall,
    and it is cropped at the sides on narrow screens (`hw` is half the width that shows).
@@ -12,6 +13,7 @@
   'use strict';
   const KM = window.KM, TAU = Math.PI * 2, SRC = 'assets/img/small/';
   const MOON = { x: 0, y: -34, r: 19 }, HIGH = { x: 0, y: -66, r: 20 };      // HIGH = in the closer pictures
+  const RISE = { from: 11, takes: 4200, apart: 240 };      // how far below its place each moon starts (the pictures are 220 high), how long it takes to get there, and how long after the one before, in milliseconds
   const seeded = s => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
   const ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -248,7 +250,7 @@
     [[0, .8], [.45, .6], [1, 0]].forEach(([a, o]) => p.addColorStop(a, `rgb(34 46 32 / ${o})`)); h.fillStyle = p; h.fillRect(0, 0, 64, 64);
   };
 
-  const tiles = [...document.querySelectorAll('canvas[data-story]')].map(c => ({ c, x: c.getContext('2d', { alpha: false }), name: c.dataset.story, on: false, ready: false, away: false }));
+  const tiles = [...document.querySelectorAll('canvas[data-story]')].map(c => ({ c, x: c.getContext('2d', { alpha: false }), name: c.dataset.story, on: false, ready: false, away: false, up: 1 }));
   const size = tile => {
     const M = tile.near ? HIGH : MOON;
     const r = Math.min(devicePixelRatio || 1, 2), w = tile.c.clientWidth, h = tile.c.clientHeight, W = Math.round(w * r), H = Math.round(h * r);
@@ -274,7 +276,7 @@
       shade(x, y, rx, ry, a) { c.globalAlpha = a; c.drawImage(shade, x - rx, y - ry, rx * 2, ry * 2); c.globalAlpha = 1; },
       moon(g = .9) {
         if (tile.away) return;                 // it has set
-        const R = M.r * KM.HALO, y = M.y + (tile.low || 0) * M.r * 2;
+        const R = M.r * KM.HALO, y = M.y + (tile.low || 0) * M.r * 2 + RISE.from * (1 - tile.up);
         c.save(); tile.stand(false);
         c.globalAlpha = g; c.drawImage(halo, M.x - R, y - R, R * 2, R * 2); c.globalAlpha = 1;
         c.drawImage(face, M.x - M.r, y - M.r, M.r * 2, M.r * 2); c.restore();
@@ -317,7 +319,7 @@
   };
 
   const all = () => tiles.forEach(t => { size(t); draw(t, clock(t)); });
-  let raf = 0, last = 0;
+  let raf = 0, last = 0, turn = 0;      // turn = when the next moon may start to come up
   const loop = now => {
     raf = 0;
     if (now - last > 30) {
@@ -325,6 +327,7 @@
       tiles.forEach(t => {
         if (!t.on) return;
         t.now = (t.now || 0) + dt;
+        if (t.start) { const k = clamp((now - t.start) / RISE.takes, 0, 1); t.up = 1 - Math.pow(1 - k, 3); if (k === 1) t.start = 0; }
         draw(t, clock(t));
       });
     }
@@ -349,4 +352,12 @@
     if (!raf && tiles.some(t => t.on)) raf = requestAnimationFrame(loop);
   });
   tiles.forEach(t => io.observe(t.c));
+  /* each moon waits a little lower until half of its picture is in the window, and again when the picture has gone back down out of it */
+  tiles.forEach(t => { t.up = 0; });
+  const half = new IntersectionObserver(es => es.forEach(e => {
+    const t = tiles.find(t => t.c === e.target), now = performance.now();
+    if (e.intersectionRatio >= .5) { if (!t.up && !t.start) { t.start = Math.max(now, turn); turn = t.start + RISE.apart; } }
+    else if (!e.isIntersecting && e.boundingClientRect.top > 0) t.up = t.start = 0;
+  }), { threshold: [0, .5] });
+  tiles.forEach(t => half.observe(t.c));
 })();

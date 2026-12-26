@@ -15,12 +15,24 @@
    data-moon            1 = the moon itself, 0 = the gold print
    data-print           the page has its own print here, from the start, until the moon lifts it off
    data-drawn           the picture under this slot draws the same moon until it lifts off
-   data-rise            fade in and move up a little, instead of growing in place           */
+   data-wax             come and go in place as a crescent that fills up, instead of growing
+   data-slow            the way here from the slot before takes at least this many seconds, however fast the page scrolls */
 (function () {
   'use strict';
   const KM = window.KM, root = document.documentElement;
   const el = document.querySelector('.moon'), disc = el.querySelector('.disc'), glow = el.querySelector('.glow');
   KM.moon = { x: 0, y: 0, d: 0, update() {}, measure() {}, wake() {}, ink() {}, light() {}, open: () => 1 };
+
+  /* The lit part of a moon, k = 0 (new) to 1 (full) of its width, as a clip-path: the outer edge on one side, and a line between
+     light and dark that starts there, straightens at the half moon, and rounds out the other way. The whole moon leans over, as it
+     does in the sky, so the light comes in from the lower right (dir = 1) or the upper left (dir = -1). */
+  const LEAN = 27 * Math.PI / 180, lean = [Math.cos(LEAN), Math.sin(LEAN)];
+  const phase = KM.phase = (k, dir) => {
+    const c = 1 - 2 * k, P = [];
+    for (let i = 0; i <= 32; i++) { const a = Math.PI * i / 32; P.push([dir * 51 * Math.sin(a), -51 * Math.cos(a)]); }
+    for (let i = 32; i >= 0; i--) { const a = Math.PI * i / 32; P.push([dir * 51 * c * Math.sin(a), -51 * Math.cos(a)]); }
+    return `polygon(${P.map(([x, y]) => (50 + x * lean[0] - y * lean[1]).toFixed(2) + '% ' + (50 + x * lean[1] + y * lean[0]).toFixed(2) + '%').join(',')})`;
+  };
   if (root.classList.contains('still')) return;
 
   const mix = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), band = (v, a, b) => clamp((v - a) / (b - a), 0, 1);
@@ -39,34 +51,36 @@
     const list = sizes.map(n => { const c = document.createElement('canvas'); c.width = c.height = n; disc.appendChild(c); return c; }), i = new Image();
     const fresh = () => list.forEach(c => { c.width = c.height = i.naturalWidth; c.getContext('2d').drawImage(KM.tone(i), 0, 0); });
     i.onload = () => { if (print) { list.forEach(c => prints.push({ c, i })); ink(); } else fresh(); };
-    i.src = src;
+    if (src) i.src = src;
     return Object.assign(list, { change: to => { if (i.getAttribute('src') !== to) i.src = to; else if (i.complete && i.naturalWidth) fresh(); } });
   };
   const [large, medium] = layer('assets/img/stamp.webp', [1400, 460], true), [small] = layer('assets/img/stamp-s.webp', [200], true), sky = layer(KM.art('moon'), [600]), [face] = sky;
-  const light = () => { const h = KM.halo(), use = (c, name) => c.toBlob(b => root.style.setProperty(name, `url(${URL.createObjectURL(b)})`)); use(h.haze, '--haze'); use(h.specks, '--specks'); const now = KM.look() + KM.harmony(); if (sky.look !== now) { sky.look = now; sky.change(KM.art('moon')); ink(); } };
+  const own = () => KM.own(KM.look()), dawn = layer(own() ? KM.art('moon-day') : '', [600]), [pale] = dawn;      // the new set has a lighter one for the morning. In the others, site.css makes it paler
+  const light = () => { const h = KM.halo(), use = (c, name) => c.toBlob(b => root.style.setProperty(name, `url(${URL.createObjectURL(b)})`)); use(h.haze, '--haze'); use(h.specks, '--specks'); const now = KM.look() + KM.harmony(); if (sky.look !== now) { sky.look = now; sky.change(KM.art('moon')); if (own()) dawn.change(KM.art('moon-day')); ink(); } };
   sky.look = KM.look() + KM.harmony(); light();
   const show = (c, o) => { c.style.opacity = o; c.style.visibility = o > .004 ? 'visible' : 'hidden'; };
   const dpr = () => Math.min(devicePixelRatio || 1, 2);
-  function paint(d, m, turn) {
+  function paint(d, m, turn, day) {
     const s = 1 - clamp((d - 54) / 40, 0, 1), big = band(d * dpr(), 460, 620), print = Math.min(1, (1 - m) * 6);
-    show(large, big > 0 ? print : 0); show(medium, s < 1 ? (1 - big) * print : 0); show(small, s * print); show(face, m);      // the next size waits underneath, so the gold never thins out
+    show(large, big > 0 ? print : 0); show(medium, s < 1 ? (1 - big) * print : 0); show(small, s * print); show(face, m); show(pale, own() ? m * day : 0);      // the next size waits underneath, so the gold never thins out
     [large, medium, small].forEach(c => { c.style.transform = `rotate(${turn.toFixed(1)}deg)`; });
   }
 
   const DEEP = 1.75;      // how far down a moon is out of sight behind the hills of a small picture, in moons
-  let stops = [], max = 1, vh = innerHeight, ss = scrollY, last = 0, risen = 0, grown = 0, comes = -1, was = -1, lastDay = 0;
+  const WAX = 1500;       // how long the crescent takes to fill up, in milliseconds
+  let stops = [], max = 1, vh = innerHeight, ss = scrollY, last = 0, risen = 0, grown = 0, comes = -1, was = -1, lastDay = 0, shape = '';
 
   function measure() {
     vh = innerHeight; max = Math.max(1, root.scrollHeight - vh);
     const S = scrollY;
     stops = [...document.querySelectorAll('.slot')].filter(e => e.offsetParent || e.getClientRects().length).map(e => {
       const d = e.dataset, r = e.getBoundingClientRect(), y = r.top + S + r.height / 2, box = e.closest('section, footer').getBoundingClientRect();
-      const o = { e, d: r.width, y, scene: d.hold === 'scene', moon: +d.moon || 0, glow: d.slot === 'dawn' && !KM.own(KM.look()) ? 0 : +d.glow || 0, print: 'print' in d, drawn: 'drawn' in d || 'print' in d, behind: 'behind' in d, rise: 'rise' in d, leave: d.leave, lens: e.parentNode.hasAttribute('data-lens') ? e.parentNode : null, bottom: box.bottom + S, lag: 0, from: 0 };
+      const o = { e, d: r.width, y, scene: d.hold === 'scene', moon: +d.moon || 0, glow: d.slot === 'dawn' && !KM.own(KM.look()) ? 0 : +d.glow || 0, print: 'print' in d, drawn: 'drawn' in d || 'print' in d, behind: 'behind' in d, wax: 'wax' in d, slow: +d.slow || 0, leave: d.leave, lens: e.parentNode.hasAttribute('data-lens') ? e.parentNode : null, bottom: box.bottom + S, lag: 0, from: 0 };
       if (d.pin) { o.a = box.top + S; o.b = box.bottom + S - vh; }
       else if (o.scene) { o.a = 0; o.b = 0; }
       else { o.a = y - vh * (d.in ? +d.in : .74); o.b = y - vh * (d.out ? +d.out : .42); }
       if (d.keep) o.b = y + r.width * d.keep;      // a picture that stays until it is nearly out of the window
-      if (o.rise) o.b = max + 1e5;
+      if (o.wax) o.b = max + 1e5;
       return o;
     });
     /* on small screens the words are under the picture, so the moon stays in it until both have scrolled
@@ -112,8 +126,8 @@
   /* ---------- pictures open inside the moon once it has landed, and close again before it goes ----------
      Fast at first and long in slowing down: half of the circle is there after a tenth of a second. */
   const lenses = [...document.querySelectorAll('[data-lens]')].map(e => ({ e, k: 0, clip: '' }));
-  function picture(l, on, p, dt) {
-    let k = l.k + ((on ? 1 : 0) - l.k) * (1 - Math.exp(-dt / (on ? 144 : 80)));
+  function picture(l, on, p, dt, calm) {      // calm = on a way that takes its time, this does too
+    let k = l.k + ((on ? 1 : 0) - l.k) * (1 - Math.exp(-dt / (on ? 144 : 80) / (calm ? 1.7 : 1)));
     k = k > .998 && on ? 1 : k < .004 && !on ? 0 : k;
     const moved = k !== l.k;
     l.k = k; if (!k && !moved) return false;
@@ -125,7 +139,16 @@
 
   function update(now, rise) {
     const S = scrollY, dt = Math.min(120, now - last || 16); last = now;
-    ss = Math.abs(S - ss) > vh * 4 ? S : ss + (S - ss) * (1 - Math.exp(-dt / 72));
+    if (Math.abs(S - ss) > vh * 4) ss = S;
+    else {
+      let to = ss + (S - ss) * (1 - Math.exp(-dt / 72));
+      stops.forEach((o, n) => {      // a way that takes its time, unless the reader is already past the end of it
+        const from = stops[n - 1]; if (!o.slow || from.leave || S > o.b || S < from.a || Math.max(ss, to) <= from.b || Math.min(ss, to) >= o.a) return;
+        const step = (o.a - from.b) * dt / 1000 / o.slow;
+        to = to > ss ? Math.min(to, Math.max(ss, from.b) + step) : Math.max(to, Math.min(ss, o.a) - step);
+      });
+      ss = to;
+    }
     if (Math.abs(S - ss) < .4) ss = S;
     if (rise !== undefined) risen = rise;
 
@@ -148,29 +171,33 @@
 
     /* coming and going in place, where it does not travel */
     const pops = (o, before) => o && before && before.leave && !o.drawn && !o.behind;
-    const inPlace = pops(A, stops[i - 1]), leaving = !want && pops(B, A), rises = leaving ? B.rise : inPlace && A.rise;
-    let seen = 1;
+    const inPlace = pops(A, stops[i - 1]), leaving = !want && pops(B, A), wax = leaving ? B.wax : inPlace && A.wax;
+    let cut = '';
     const which = inPlace ? i : leaving ? i + 1 : -1;      // the slot that this is about
     if (which !== comes) { comes = which; grown = was > which ? 1 : 0; }      // from below it is already there, from above it has yet to come
     was = i;
     if (which >= 0) {
-      grown += ((want ? 1 : 0) - grown) * (1 - Math.exp(-dt / (rises ? 110 : 95)));      // most of the way in the first tenth of a second, and long in slowing down
-      grown = grown > .996 ? 1 : grown < .01 ? 0 : grown;
+      if (wax) grown = clamp(grown + (want ? dt : -dt) / WAX, 0, 1);
+      else {
+        grown += ((want ? 1 : 0) - grown) * (1 - Math.exp(-dt / 95));      // most of the way in the first tenth of a second, and long in slowing down
+        grown = grown > .996 ? 1 : grown < .01 ? 0 : grown;
+      }
       if (leaving && grown) { p = place(B, S); m = B.moon; g = 0; z = 2; turn = B.turn; want = 1; }
-      if (rises) { seen = band(grown, 0, .8); p = { ...p, y: p.y + (1 - grown) * Math.max(18, p.d * .34) }; }
+      if (wax) cut = grown < 1 ? phase(1 - (1 - grown) ** 2, 1) : '';
       else p = { ...p, d: p.d * grown };
     }
 
-    const held = !away && !leaving, fixed = !held || A.scene, s = el.style, off = fixed ? 0 : S, here = want && p.d > .4 && seen > 0 && !(held && A.behind);
+    const held = !away && !leaving, fixed = !held || A.scene, s = el.style, off = fixed ? 0 : S, here = want && p.d > .4 && !(held && A.behind);
     s.position = fixed ? 'fixed' : 'absolute';
     s.zIndex = z;                                                        // 0 is behind hills and behind the room, 2 is in front of the page and under its words
     s.display = here && !(held && A.drawn) ? '' : 'none';
     if (here) {
-      s.width = s.height = p.d.toFixed(2) + 'px'; s.opacity = seen < 1 ? seen.toFixed(3) : '';
+      s.width = s.height = p.d.toFixed(2) + 'px';
+      if (cut !== shape) disc.style.clipPath = shape = cut;
       s.transform = `translate3d(${(p.x - p.d / 2).toFixed(2)}px,${(p.y - p.d / 2 + off).toFixed(2)}px,0)`;
       const ends = o => o && o.e.dataset.slot === 'dawn', day = ends(A) ? 1 : !leaving && away && ends(B) ? soft(band(ss, mix(A.b, B.a, .45), B.a)) : 0;
-      paint(p.d, m, turn);
-      if (day !== lastDay) disc.style.setProperty('--day', (lastDay = day).toFixed(3));
+      paint(p.d, m, turn, day);
+      if (day !== lastDay) { disc.style.setProperty('--day', (lastDay = day).toFixed(3)); el.classList.toggle('is-dawn', day > 0); }
       glow.style.opacity = g; glow.style.display = g ? 'block' : 'none';
     }
 
@@ -184,7 +211,7 @@
 
     let busy = which >= 0 && grown > 0 && grown < 1;
     lenses.forEach(l => {
-      if (A.lens === l.e || (B && B.lens === l.e)) busy = picture(l, A.lens === l.e && ss < A.b - (B && B.behind ? vh * .06 : 0), p, dt) || busy;
+      if (A.lens === l.e || (B && B.lens === l.e)) { const on = A.lens === l.e && ss < A.b - (B && B.behind ? vh * .06 : 0); busy = picture(l, on, p, dt, on ? A.slow : B && B.slow) || busy; }
       else if (l.k) { l.k = 0; l.e.style.setProperty('--iris', l.clip = 'circle(0 at 50% 50%)'); }
     });
 

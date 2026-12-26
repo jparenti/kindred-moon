@@ -27,16 +27,16 @@
     label: ['Labels', 'Menu and buttons', 12.24, 12.24]
   };
   const SCALES = ['h1', 'h2', 'big', 'h3', 'h4', 'lead'];      // these grow and shrink with the scale; the last three follow the body size
-  const RATIO = 1.25, BODY = 16, MAIN = 'hedvig';
+  const RATIO = 1.25, BODY = 16, MAIN = 'issey';
   const COLORS = [
     ['--cta', 'Main button'], ['--cta-text', 'Main button text'], ['--cta-2', 'Send button'], ['--cta-2-text', 'Send button text'],
     ['--gold', 'Dot and moon print'], ['--brass', 'Outlines'], ['--ink', 'Dark green'], ['--paper', 'Light sections'], ['--wheat', 'Warm section'], ['--charcoal', 'Dark text'], ['--porcelain', 'Light text']
   ];
   /* the headline fonts to flip between: name, css, and the weights it has. Sentient is a variable font, so every number in between works.
-     Hedvig, the standard one, only has one weight */
+     Issey, the standard one, is only here in one weight, and Hedvig only has one */
   const FACES = {
-    hedvig: { name: 'Hedvig', css: '"Hedvig KM", Georgia, serif', from: 400, to: 400, step: 1, weight: 400 },
     issey: { name: 'TWK Issey', css: '"Issey KM", "Hedvig KM", Georgia, serif', from: 400, to: 400, step: 1, weight: 400 },
+    hedvig: { name: 'Hedvig', css: '"Hedvig KM", Georgia, serif', from: 400, to: 400, step: 1, weight: 400 },
     season: { name: 'Season Mix', css: '"Season Mix-TRIAL", "Season Mix", "Hedvig KM", Georgia, serif', from: 100, to: 900, step: 10, weight: 400 },
     newsreader: { name: 'Newsreader', css: '"Newsreader KM", Georgia, serif', from: 200, to: 800, step: 1, weight: 460 },
     recoleta: { name: 'Recoleta', css: '"Recoleta DEMO", "Recoleta Regular DEMO", "Recoleta", "Hedvig KM", Georgia, serif', from: 400, to: 400, step: 1, weight: 400 },
@@ -61,6 +61,8 @@
   const asked = new URLSearchParams(location.search).get('font');      // ?font=sentient in the address opens it with that font
   if (KM.harmony()) store.type.harmony = KM.harmony(); else delete store.type.harmony;      // the ones the page opened with
   if (root.dataset.scenes) store.type.scenes = root.dataset.scenes; else delete store.type.scenes;
+  const text = new URLSearchParams(location.search).get('body');       // and ?body=issey with the paragraphs in Issey
+  if (text === 'issey') store.type.text = text; else if (text === 'geist') delete store.type.text;
   if (asked in FACES) { if (asked === MAIN) delete store.type.face; else store.type.face = asked; }
   const together = () => ({ ...store.type, ...store[store.type.face || MAIN], ...store[look] });
   let set = together();
@@ -79,7 +81,8 @@
   let timer = 0;
   function apply(quiet) {
     written.forEach(n => root.style.removeProperty(n)); written.clear();
-    if (face() === MAIN) delete root.dataset.face; else root.dataset.face = face();
+    if (face() === 'hedvig') delete root.dataset.face; else root.dataset.face = face();
+    if (set.text) root.dataset.body = set.text; else delete root.dataset.body;
     Object.keys(STYLES).forEach(k => {
       const [, , desk, phone] = STYLES[k], own = get(k + '.size', 1), grow = ratio() / RATIO, b = body() / BODY;
       const big = own * b * Math.pow(grow, place(desk, k)), small = own * b * Math.pow(grow, place(phone, k));
@@ -103,7 +106,7 @@
   /* what a style looks like now, in this window */
   const size = k => { probe.style.fontSize = `var(--${k})`; return parseFloat(getComputedStyle(probe).fontSize); };
   const standard = {};      // the values in site.css
-  const learn = () => { const keep = set; set = keep.face ? { face: keep.face } : {}; apply(true); Object.keys(STYLES).forEach(k => { standard[k] = { weight: +read(`--${k}-w`), line: +read(`--${k}-lh`), track: parseFloat(read(`--${k}-ls`)) || 0, own: k === 'body' || k === 'small' || k === 'label' ? 'Geist' : null }; }); COLORS.forEach(([n]) => { standard[n] = asHex(`var(${n})`); }); standard.tint = asHex('var(--tint)'); standard.sky = +read('--sky-grain'); standard.dark = +read('--ground-grain'); standard.light = +read('--paper-grain'); set = keep; apply(true); };
+  const learn = () => { const keep = set; set = { ...(keep.face && { face: keep.face }), ...(keep.text && { text: keep.text }) }; apply(true); Object.keys(STYLES).forEach(k => { standard[k] = { weight: +read(`--${k}-w`), line: +read(`--${k}-lh`), track: parseFloat(read(`--${k}-ls`)) || 0, own: k === 'label' || (!keep.text && (k === 'body' || k === 'small')) ? 'Geist' : k === 'body' || k === 'small' ? 'TWK Issey' : null }; }); COLORS.forEach(([n]) => { standard[n] = asHex(`var(${n})`); }); standard.tint = asHex('var(--tint)'); standard.sky = +read('--sky-grain'); standard.dark = +read('--ground-grain'); standard.light = +read('--paper-grain'); set = keep; apply(true); };
   const hasFont = name => { const x = document.createElement('canvas').getContext('2d'), t = 'Kindred Moon 0123 wgy'; const w = f => { x.font = `72px ${f}`; return x.measureText(t).width; }; return ['monospace', 'serif'].some(f => Math.abs(w(`"${name}", ${f}`) - w(f)) > .5); };
 
   /* ---------- the panel ---------- */
@@ -300,8 +303,18 @@
   refresh.push(() => { heavy.hidden = FACES[face()].from === FACES[face()].to; });
   heavy.querySelectorAll('input').forEach(i => refresh.unshift(() => { i.min = FACES[face()].from; i.max = FACES[face()].to; i.step = FACES[face()].step; }));
   const about = el('<p class="note"></p>', box);
-  refresh.push(() => { about.textContent = face() === 'issey' ? 'TWK Issey is a paid font, here in Regular. It is only used for titles and headlines, so the larger opening paragraphs are in Geist.' : face() === 'newsreader' ? 'Newsreader is free. Its weight goes from 200 to 800, and 460 is the one used in the font comparison.' : face() === 'recoleta' ? (recoleta ? 'This is the Recoleta that is installed on this computer. It has one weight.' : 'Recoleta isn’t showing in this browser, so this is Hedvig Letters Serif. Open the page in Chrome on the Mac that has it installed.') : face() === 'sentient' ? '200 is Extralight, 300 Light, 400 Regular, 500 Medium and 700 Bold. Every number in between works too. 380 is about as heavy as the current headlines.' : face() === MAIN ? 'Hedvig Letters Serif only has one weight.' : season ? 'Weight moves every headline.' : 'Season Mix isn’t showing in this browser, so this is Hedvig Letters Serif, which only has one weight. Chrome shows fonts that are installed on your computer. Safari doesn’t.'; });
+  refresh.push(() => { about.textContent = face() === 'issey' ? 'TWK Issey is a paid font, here in Regular. It needs a web license before the site goes live.' : face() === 'newsreader' ? 'Newsreader is free. Its weight goes from 200 to 800, and 460 is the one used in the font comparison.' : face() === 'recoleta' ? (recoleta ? 'This is the Recoleta that is installed on this computer. It has one weight.' : 'Recoleta isn’t showing in this browser, so this is Hedvig Letters Serif. Open the page in Chrome on the Mac that has it installed.') : face() === 'sentient' ? '200 is Extralight, 300 Light, 400 Regular, 500 Medium and 700 Bold. Every number in between works too. 380 is about as heavy as Hedvig.' : face() === 'hedvig' ? 'Hedvig Letters Serif only has one weight.' : season ? 'Weight moves every headline.' : 'Season Mix isn’t showing in this browser, so this is Hedvig Letters Serif, which only has one weight. Chrome shows fonts that are installed on your computer. Safari doesn’t.'; });
   el('<p class="note">Each font keeps its own sizes, weights and spacing for the headlines.</p>', box);
+
+  /* the font of the paragraphs */
+  el('<h3 id="text">Body text</h3>', box);
+  const texts = el('<div class="faces" role="radiogroup" aria-labelledby="text" style="grid-template-columns: 1fr 1fr"></div>', box);
+  Object.entries({ '': ['Geist', FONTS.Geist], issey: ['TWK Issey', FACES.issey.css] }).forEach(([k, [name, css]]) => {
+    const b = el(`<button type="button" role="radio"><i>Moon</i>${name}</button>`, texts); b.firstChild.style.fontFamily = css;
+    b.addEventListener('click', () => { if (k === get('text', '')) return; if (k) set.text = k; else delete set.text; remember(); learn(); apply(); build(); draw(); });
+    refresh.push(() => { const on = get('text', '') === k; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
+  });
+  arrows(texts);
 
   /* type */
   el('<h3>Type scale</h3>', box);
@@ -329,7 +342,7 @@
     const typed = el('<div class="row wide"><span></span><input type="text" placeholder="Name of an installed font" aria-label="Name of a font on this computer"></div>', one), t = typed.querySelector('input');
     t.addEventListener('change', () => change(k + '.font', t.value.trim(), usual));
     refresh.push(() => { const own = !(custom() in FONTS); if (own || ui.activeElement !== t) { typed.hidden = !own; if (own && ui.activeElement !== t) t.value = custom(); } });
-    const f = Object.values(FACES).find(f => f.name === custom()) || FACES[MAIN], all = () => (s.own ? s.weight : +get('weight', s.weight));
+    const f = Object.values(FACES).find(f => f.name === custom()) || { from: 100, to: 900, step: 10 }, all = () => (s.own ? s.weight : +get('weight', s.weight));
     slider(one, 'Weight', f.from, f.to, f.step, '', () => +get(k + '.weight', all()), v => change(k + '.weight', clamp(v, f.from, f.to), all()));
     slider(one, 'Line height', .8, 2, .01, '', () => +get(k + '.line', s.line), v => change(k + '.line', v, s.line));
     slider(one, 'Tracking', -.08, .3, .002, 'em', () => +get(k + '.track', s.track), v => change(k + '.track', v, s.track));
@@ -387,13 +400,13 @@
   });
   /* readable first, then the exact values on the last line */
   const words = () => {
-    const L = [`Golden Dot settings, picked in a ${innerWidth} px wide window`, `Pictures: ${THEMES[look]}`, `Color harmony: ${HARMONIES[get('harmony', '')][0]}`, `Small scenes: ${SCENES[get('scenes', '')][0]}`, `Headline font: ${FACES[face()].name}, weight ${get('weight', FACES[face()].weight)}`];
+    const L = [`Golden Dot settings, picked in a ${innerWidth} px wide window`, `Pictures: ${THEMES[look]}`, `Color harmony: ${HARMONIES[get('harmony', '')][0]}`, `Small scenes: ${SCENES[get('scenes', '')][0]}`, `Headline font: ${FACES[face()].name}, weight ${get('weight', FACES[face()].weight)}`, `Body text: ${get('text', '') ? 'TWK Issey' : 'Geist'}`];
     if ('body' in set || 'ratio' in set) L.push(`Type scale: body ${body()} px, ratio ${ratio()}`);
     Object.keys(STYLES).forEach(k => { const own = Object.keys(set).filter(n => n.startsWith(k + '.')); if (own.length || 'ratio' in set || 'body' in set) L.push(`${STYLES[k][0]}: ${round(size(k), 1)} px` + own.filter(n => !n.endsWith('.size')).map(n => `, ${{ font: 'font', weight: 'weight', line: 'line height', track: 'tracking', case: 'case' }[n.split('.')[1]]} ${set[n]}${n.endsWith('.track') ? 'em' : ''}`).join('')); });
     COLORS.forEach(([n, name]) => { if (n in set) L.push(`${name}: ${set[n]}`); });
     if (get('tint.a', 0)) L.push(`Tint: ${get('tint', standard.tint)}, strength ${set['tint.a']}, ${get('tint.mode', 'soft-light')}, ${get('tint.drive', 1) ? 'opening and drive' : 'opening only'}`);
     ['sky', 'pictures', 'dark', 'light'].forEach(g => { if ('grain.' + g in set) L.push(`Grain, ${g}: ${set['grain.' + g]}`); });
-    if (L.length === 5) L.push('Nothing else has been changed.');
+    if (L.length === 6) L.push('Nothing else has been changed.');
     return L.join('\n') + '\n' + JSON.stringify({ theme: look, ...set });
   };
   $('.copy').addEventListener('click', async () => {

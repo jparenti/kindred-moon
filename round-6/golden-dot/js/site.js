@@ -111,7 +111,7 @@
   setup('hero', { layers: KM.heroLayers(), ground: ink(), fade: 170 }).then(() => {
     rise();
     setup('drive', { layers: KM.driveLayers(), ground: ink(), fade: 130, moonlight: .25 });
-    setup('morning', { layers: KM.morningLayers(), ground: ink(), fade: 200 });
+    setup('morning', { layers: KM.morningLayers(), ground: ink(), fade: 200, melt: 330 });      // melt: in the new set, a longer and slower way into the ground
     if (KM.harmony()) shift(KM.look(), KM.harmony()).then(() => pictures(KM.look())).catch(() => {});
   });
 
@@ -166,19 +166,9 @@
 
   /* ---------- who I work with ---------- */
   const rows = $$('.row'), lens = $('.services .lens');
-  /* The lit part of a moon, k = 0 (new) to 1 (full) of its width: the outer edge on one side, and a line between
-     light and dark that starts there, straightens at the half moon, and rounds out the other way. The whole moon
-     leans over, as it does in the sky, so the light comes in from the lower right or the upper left. */
-  const LEAN = 27 * Math.PI / 180, lean = [Math.cos(LEAN), Math.sin(LEAN)];
-  const phase = (k, dir) => {
-    const c = 1 - 2 * k, P = [];
-    for (let i = 0; i <= 32; i++) { const a = Math.PI * i / 32; P.push([dir * 51 * Math.sin(a), -51 * Math.cos(a)]); }
-    for (let i = 32; i >= 0; i--) { const a = Math.PI * i / 32; P.push([dir * 51 * c * Math.sin(a), -51 * Math.cos(a)]); }
-    return `polygon(${P.map(([x, y]) => (50 + x * lean[0] - y * lean[1]).toFixed(2) + '% ' + (50 + x * lean[1] + y * lean[0]).toFixed(2) + '%').join(',')})`;
-  };
-  /* Two wipes with the same shape, speed and easing. The first one takes the picture off the gold moon that is under it, until the moon is all
+  /* Two wipes like the phases of a moon (KM.phase in js/moon.js) with the same shape, speed and easing. The first one takes the picture off the gold moon that is under it, until the moon is all
      gold, and the second one brings in the next picture. Fast at first and long in slowing down, just like the circle in js/moon.js. */
-  const WIPE = 950, FULL = .66 * WIPE, wipe = ms => Math.min(1, 1.011 * (1 - Math.pow(2, -10 * clamp(ms / WIPE, 0, 1))));      // at FULL it has reached the edge
+  const WIPE = 475, FULL = .66 * WIPE, wipe = ms => Math.min(1, 1.011 * (1 - Math.pow(2, -10 * clamp(ms / WIPE, 0, 1))));      // at FULL it has reached the edge
   let turning = null;
   const turnTo = (name, dir) => {
     const next = $(`img[data-view="${name}"]`, lens);
@@ -198,8 +188,8 @@
       if (!me.second && me.ready && now - me.first >= FULL) { me.second = now; me.next.classList.add('is-next'); }
       const k = me.second ? wipe(now - me.second) : 0;
       if (k > (me.then ? .985 : .9999) || KM.moon.open(lens) < 1) return end();
-      was.style.clipPath = phase(1 - wipe(now - me.first), -dir);
-      if (me.second) me.next.style.clipPath = phase(k, dir);
+      was.style.clipPath = KM.phase(1 - wipe(now - me.first), -dir);
+      if (me.second) me.next.style.clipPath = KM.phase(k, dir);
       requestAnimationFrame(step);
     };
     take(me);

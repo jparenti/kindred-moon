@@ -40,6 +40,7 @@
   uniform vec4 uMoon;
   uniform vec3 uGround;
   uniform vec2 uFade;
+  uniform float uMelt;
   uniform vec4 uLamps, uHouse;
   out vec4 o;` + WARM + `
   void main(){
@@ -84,8 +85,9 @@
       }
     }
 
-    float f = smoothstep(uFade.x, uFade.y, p.y);
-    c = mix(c, uGround, smoothstep(.12, .88, f + (iso - .5) * .9 * f * (1. - f) * 4. * .5));
+    float f = clamp((p.y - uFade.x) / (uFade.y - uFade.x), 0., 1.);      // into the color of the ground under the picture. uMelt: slowly, over all of it
+    if (uMelt < .5) f = smoothstep(0., 1., f);
+    c = mix(c, uGround, smoothstep(mix(.12, .0, uMelt), mix(.88, .94, uMelt), f + (iso - .5) * .9 * f * (1. - f) * 4. * .5));
     o = vec4(c * t.a, t.a);
   }`;
 
@@ -123,7 +125,7 @@
      comes from Deep rose dusk. */
   const OPENING = ['o_far', 'o_ridge', 'o_pines', 'o_lawn'];
   const CARRYING = ['anxiety', 'depression', 'adhd', 'transition', 'relationships', 'trauma', 'bipolar', 'hormones', 'lgbtq'].map(n => 'small/bg-' + n);
-  const PAINTED = { new: [...OPENING, 'moon', 'glow', 'd_street1', 'd_street2', 'd_street3', 'h_far', 'h_left', 'h_pines', 'h_meadow', ...CARRYING], midjourney: OPENING };
+  const PAINTED = { new: [...OPENING, 'moon', 'moon-day', 'glow', 'd_street1', 'd_street2', 'd_street3', 'h_far', 'h_left', 'h_pines', 'h_meadow', ...CARRYING], midjourney: OPENING };
   const look = () => { const l = document.documentElement.dataset.look; return l === 'pine' || l === 'dusk' || l === 'midjourney' ? l : 'new'; };
   const base = l => (l === 'pine' ? 'pine' : 'dusk');
   const art = (name, l = look()) => 'assets/img/' + ((PAINTED[l] || []).includes(name) ? l + '/' : l === 'pine' ? '' : 'dusk/') + name + '.webp';      // the pictures that differ between the themes
@@ -134,7 +136,7 @@
      The moon of the new set has its own painted light, a picture that is GLOW moons wide. It ends too soon for a light in
      the sky, so the haze takes over from it: together they fade as LIGHT says, all the way out, without an edge.
      NEAR is how strong the painted light is at 1.05, 1.15, ... times the radius of the moon; source/moon.py prints it. */
-  const HALO = 4.4, GLOW = 2.18, NEAR = [.422, .259, .157, .086, .031, .005, .001, 0];
+  const HALO = 4.4, GLOW = 2.18, NEAR = [.555, .351, .219, .126, .05, .008, .001, 0];
   const LIGHT = d => .25 * Math.exp((1 - d) / .17) + .19 * Math.exp((1 - d) / .78);
   const near = d => { const i = Math.max(0, (d - 1.05) * 10), k = Math.min(NEAR.length - 2, i | 0); return Math.max(0, NEAR[k] + (NEAR[k + 1] - NEAR[k]) * Math.min(1, i - k)); };
   const sheet = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
@@ -151,9 +153,9 @@
       const u = i / N * 2 - 1, v = j / N * 2 - 1, far = Math.hypot(u, v), fx = i / N * (cols - 1), fy = j / N * (rows - 1);
       const x0 = Math.min(cols - 2, fx | 0), y0 = Math.min(rows - 2, fy | 0), tx = s(fx - x0), ty = s(fy - y0), k = y0 * cols + x0;
       const wisp = (knots[k] * (1 - tx) + knots[k + 1] * tx) * (1 - ty) + (knots[k + cols] * (1 - tx) + knots[k + cols + 1] * tx) * ty;
-      if (own) {      // 2.55 because the specks cover two fifths of it. A little stronger at the lower right, where the moon is brightest
-        const d = far * HALO, side = 1 + .2 * (u + v) / Math.max(.2, far * 1.42) * Math.min(1, d - 1);
-        im.data[(j * N + i) * 4 + 3] = 255 * Math.max(0, Math.min(1, 2.55 * (LIGHT(d) - near(d)) * side * (1 + wisp * .3) * s(Math.max(0, Math.min(1, (1 - far) / .5)))));
+      if (own) {      // 2.55 because the specks cover two fifths of it
+        const d = far * HALO;
+        im.data[(j * N + i) * 4 + 3] = 255 * Math.max(0, Math.min(1, 2.55 * (LIGHT(d) - near(d)) * (1 + wisp * .3) * s(Math.max(0, Math.min(1, (1 - far) / .5)))));
         continue;
       }
       const R = Math.hypot(u * .72, v * 1.16 - .05) * HALO;
@@ -286,7 +288,7 @@
     /* state: {scroll, progress, drift, moonX, lamps, only}. only = draw just the house again */
     draw(state) {
       if (!this.ready || !this.w) return;
-      const gl = this.gl, u = this.u, r = this.r, o = this.opts, W = this.canvas.width, H = this.canvas.height, fade = o.fade || 0;
+      const gl = this.gl, u = this.u, r = this.r, o = this.opts, W = this.canvas.width, H = this.canvas.height, melt = look() === 'new' && o.melt, fade = melt || o.fade || 0;
       const house = o.layers.find(l => l.house), box = state.only && house && house.box(this.w, this.h, state);
       if (state.only) { if (!box) return; gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.floor(box[0] * r), Math.floor(H - box[3] * r), Math.ceil((box[2] - box[0]) * r), Math.ceil((box[3] - box[1]) * r)); }
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -294,7 +296,7 @@
       gl.uniform1f(u.uGrain, r > 1.4 ? Math.max(1, Math.round(r * .7)) : 1);
       gl.uniform3fv(u.uGround, hex(KM.ground || o.ground));
       gl.uniform1f(u.uCalm, KM.calm); gl.uniform4f(u.uWarm, ...warmth());
-      gl.uniform2f(u.uFade, (this.h - fade) * r, this.h * r + 1);
+      gl.uniform2f(u.uFade, (this.h - fade) * r, this.h * r + 1); gl.uniform1f(u.uMelt, melt ? 1 : 0);
       gl.uniform4f(u.uMoon, (state.moonX || 0) * r, 0, W * (this.w < 700 ? .8 : .42), o.moonlight || 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.noiseTex);
       gl.activeTexture(gl.TEXTURE0);

@@ -11,6 +11,17 @@ Round five with Francesca's notes: who she is comes right after the opening, and
 - The last moon of "What you might be carrying" sets behind the hills of its picture (`data-leave="sink"`), and then the lamp in the room comes on.
 - On phones the moon no longer travels behind the words between two pictures: it leaves with the first and comes back in the second.
 
+And from the notes after that:
+
+- Headlines are in TWK Issey. The paragraphs that open a section are in Issey too, 28.8 px in a large window, so they stand apart from the 16 px text in Geist. Body text in Issey is a switch in the Adjust panel (`?body=issey`, or `data-body="issey"` on `<html>`).
+- All light text has the light color of the logo: `--porcelain` is `var(--logo)`.
+- `moon.py` takes most of the shadow at the upper left off the moon, and gives that side as much light around it as the lower right.
+- It also writes `moon-day.webp`, a nearly white version of the same moon, for the morning at the bottom of the page.
+- The way from Francesca's photo to "Who I work with" takes at least a second and a half, however fast the page scrolls: `data-slow` in seconds, in `js/moon.js`. The moon phases between the pictures there take half as long as before (`WIPE` in `js/site.js`).
+- The nine small moons come up the last little bit when half of their picture is in the window, one after the other: `RISE` in `js/scenes.js`.
+- The dot of the logo at the bottom fills up like a crescent (`data-wax`, and `WAX` in `js/moon.js`).
+- The picture at the bottom melts into the green over a longer way (`melt` in `js/site.js`), and there is no longer a thin line where the picture ends and the footer begins.
+
 ## To fill in before launch
 
 | What | Where |
@@ -19,6 +30,7 @@ Round five with Francesca's notes: who she is comes right after the opening, and
 | License number | the two `data-fact="license"` in `index.html` |
 | Length of a family session | the second row of `.rates` in `index.html` |
 | The form | the end of `js/site.js`: it does not send yet |
+| Web license for TWK Issey | Weltkern. Without it, take `data-face="issey"` out of `index.html` |
 
 The circle for "LGBTQIA+ teens and adults" (`assets/img/view-lgbtq.webp`) is part of the wildflower picture for now, made by `source/view_lgbtq.py`. To change it, save a square picture under the same name.
 
@@ -58,17 +70,16 @@ The close pictures are made by `source/closer.py`, and `close: part(...)` in `js
 
 ## Type
 
-Headlines are in Hedvig Letters Serif for now, with Geist for the rest. The scale starts from body 16 and ratio 1.25, and the H1 is 1.25 times the H2. In a window 1728 px wide that gives 80.4, 64.3, 56.1, 40, 26.1, 25.2, 16, 13.6 and 12.2 px. The sizes are at the top of `css/site.css`, and `STYLES` in `js/adjust.js` holds the same numbers for the panel.
+Headlines are in TWK Issey, with Geist for the rest. Where the Issey file is missing, Hedvig Letters Serif takes its place. The scale starts from body 16 and ratio 1.25, and the H1 is 1.25 times the H2. In a window 1728 px wide that gives 80.4, 64.3, 56.1, 40, 26.1, 28.8 (25.2 in the other fonts), 16, 13.6 and 12.2 px. The sizes are at the top of `css/site.css`, and `STYLES` in `js/adjust.js` holds the same numbers for the panel.
 
 ## What the moon does
 
 `js/moon.js` explains the attributes. From round five:
 
 - The full stop under the opening is printed on the page from the start (`data-print`). The moon lifts it off when it leaves for Francesca's photo.
-- The circles open with an exponential ease-out that takes about a second: half of the circle is there after a tenth of a second. The moon phase between the pictures of "Who I work with" has the same speed, and leans over by 27 degrees.
+- The circles open with an exponential ease-out that takes about a second: half of the circle is there after a tenth of a second. The moon phase between the pictures of "Who I work with" has the same easing, and leans over by 27 degrees.
 - In "How it starts" the moon is the round light behind the wall in the picture (`data-behind`). The room is dark until you get there. `room-dark.webp` is that picture with the light off, made by `source/room_dark.py`.
-- The dot of the logo at the bottom fades in and moves up a little (`data-rise`), with an exponential ease-out that is most of the way there in a tenth of a second.
-- In the new set, the moon at the bottom of the page is the one from the top. The other sets have a paler one in the morning (`--day`).
+- In the new set, the moon at the bottom of the page is the one from the top in lighter colors. The other sets make theirs paler in the morning (`--day`).
 - The light around the new moon ended too soon and looked like a ring. `glow.webp` is now only the bright part near the moon, and `LIGHT` in `js/scene.js` goes on from there and fades out slowly, as fine specks.
 - Between the pictures of "Who I work with" there are two wipes with the same shape, speed and easing: the first takes the picture off the gold moon, and when the circle is all gold, the second brings in the next picture (`turnTo` in `js/site.js`). A click during the first wipe only changes which picture comes.
 - Francesca's photo stays open until only its lower edge is left in the window: `data-keep` is how far its middle is above the window by then, in parts of its own size.
@@ -77,13 +88,13 @@ The lamps in the house at the top flicker a little (`flicker()` in `js/site.js`,
 
 ## Switching headline fonts
 
-The Headline font switch is in the Adjust panel: Hedvig, TWK Issey, Season Mix, Newsreader, Recoleta and Sentient, with a weight slider for the fonts that have more than one. Season Mix and Recoleta are paid fonts. Their files are not in this repository and must not be, so they only show on computers that have them installed, in Chrome. Newsreader is free (SIL Open Font License, `assets/fonts/newsreader-OFL.txt`), from 200 to 800, and starts at 460. Sentient is a variable font, so the slider takes every number from 200 to 700. Each font keeps its own headline sizes, weights and spacing. `?font=issey`, `season`, `newsreader`, `recoleta` or `sentient` in the address opens one directly.
+The Headline font switch is in the Adjust panel: TWK Issey, Hedvig, Season Mix, Newsreader, Recoleta and Sentient, with a weight slider for the fonts that have more than one. Season Mix and Recoleta are paid fonts. Their files are not in this repository and must not be, so they only show on computers that have them installed, in Chrome. Newsreader is free (SIL Open Font License, `assets/fonts/newsreader-OFL.txt`), from 200 to 800, and starts at 460. Sentient is a variable font, so the slider takes every number from 200 to 700. Each font keeps its own headline sizes, weights and spacing. `?font=hedvig`, `season`, `newsreader`, `recoleta` or `sentient` in the address opens one directly.
 
 In the code, the font is `data-face` on `<html>`. To make another font the standard, for example Newsreader, put `data-face="newsreader"` in `index.html` and the picked weight in its block of `css/site.css`.
 
 Sentient's license (ITF Free Font License 2.0, from Fontshare) allows using it on your own website, but not passing the file on through a repository. This repository is public, so the file is left out of it. To see Sentient on your computer, copy `Sentient-Variable.woff2` from the Fontshare download into `assets/fonts/`; git ignores it. Without that file, the page loads the font from Fontshare's own server.
 
-TWK Issey (Weltkern) is a paid font. The notice in the file forbids changing it and storing it on a public server, so it is left out of this repository too. To see it on your computer, copy `twkissey-regular.woff2` into `assets/fonts/`; git ignores it. Without the file, the page shows Hedvig. The website needs a web license for it before it goes live. It is only for headlines: with Issey picked, the intro texts are in Geist.
+TWK Issey (Weltkern) is a paid font. The notice in the file forbids changing it and storing it on a public server, so it is left out of this repository too. To see it on your computer, copy `twkissey-regular.woff2` into `assets/fonts/`; git ignores it. Without the file, the page shows Hedvig. The website needs a web license for it before it goes live. To go back to Hedvig, take `data-face="issey"` out of `index.html`.
 
 ## The code behind the sets
 
