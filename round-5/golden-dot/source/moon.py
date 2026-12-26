@@ -1,9 +1,9 @@
 """Cuts Midjourney's moon out of its sky, for the new set of pictures.
-python moon.py moon.png <img folder> [moon-alt.png]      (numpy, opencv, Pillow)
+python moon.py moon.png <img folder>      (numpy, opencv, Pillow)
 
 Writes new/moon.webp, the disc with a clean edge, and new/glow.webp, its own speckled glow without the sky, HALO times as wide
-as the disc. The glow stands still around the moon; js/scene.js knows the number. With moon-alt.png it also writes
-new/moon-day.webp, the pale moon over the morning valley at the bottom of the page."""
+as the disc. The glow stands still around the moon; js/scene.js knows the number. The painted light ends rather soon, so it
+fades out here, and js/scene.js lays a wider light under it that goes on from there (the numbers this prints are its NEAR)."""
 import os
 import sys
 
@@ -55,27 +55,9 @@ mean = np.zeros_like(a)
 edges = np.arange(1, HALO * 1.5, .02)
 ringed = np.array([a[(d >= e) & (d < e + .02)].mean() if ((d >= e) & (d < e + .02)).any() else 0 for e in edges])
 mean = np.interp(d, edges + .01, ringed)
-a = np.clip(a, 0, 1) * ss(.02, .09, mean) * ss(HALO * .99, 1.7, d)                          # quiet where only the grain of the sky is left
+a = np.clip(a - .5 * (1 - ss(.02, .09, mean)) * .12, 0, 1) * ss(1.95, 1.1, d)                 # out before the painted light ends
 rim = ringed[(edges > 1.02) & (edges < 1.06)].mean()
 a = np.maximum(a, .62 * ss(1.02, 1.0, d))                                                  # and no dark line between the glow and the disc
 Image.fromarray(np.dstack([np.broadcast_to(light, v.shape), np.clip(a, 0, 1) * 255]).round().astype(np.uint8)).save(os.path.join(IMG, 'new', 'glow.webp'), quality=70, method=6, alpha_quality=80)
 print('glow at the edge', round(float(rim), 2), [os.path.getsize(os.path.join(IMG, 'new', f)) // 1024 for f in ('moon.webp', 'glow.webp')], 'KB')
-
-# ---------- the moon in the morning ----------
-# python moon.py moon.png <img folder> moon-alt.png : a pale moon by day. The sky shows through wherever it is not lit, and its
-# crumbling edge goes over into the sky. new/moon-day.webp is DAY moons wide.
-if len(sys.argv) > 3:
-    DAY, SIZE = 1.16, 480
-    im = np.asarray(Image.open(sys.argv[3]).convert('RGB')).astype(np.float32)
-    cx, cy, R = 521.5, 502.5, 294.
-    v, d = crop(R * DAY, SIZE)
-    fine = v.mean(-1)
-    sky = 82.                                                                               # the brightest grain of its sky
-    lit = np.clip((fine - sky) / (232 - sky), 0, 1)
-    soft = blur(lit, 7)
-    a = np.clip(lit * .55 + soft * .45, 0, 1)
-    a = ss(.14, 1.0, a) * (.35 + .65 * ss(.1, .8, soft))                                    # what is in shadow fades faster than what is lit
-    a *= ss(DAY * .995, 1.02, d)
-    white = np.float32([255, 253, 247]) + np.float32([0, -5, -16]) * (1 - soft)[..., None]
-    Image.fromarray(np.dstack([white, a * 255]).clip(0, 255).round().astype(np.uint8)).save(os.path.join(IMG, 'new', 'moon-day.webp'), quality=80, method=6, alpha_quality=84)
-    print('moon-day', os.path.getsize(os.path.join(IMG, 'new', 'moon-day.webp')) // 1024, 'KB')
+print('NEAR', [round(float(a[(d >= e - .05) & (d < e + .05)].mean()), 3) for e in np.arange(1.05, 2.06, .1)])

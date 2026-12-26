@@ -40,6 +40,7 @@
   uniform vec4 uMoon;
   uniform vec3 uGround;
   uniform vec2 uFade;
+  uniform vec4 uLamps, uHouse;
   out vec4 o;` + WARM + `
   void main(){
     vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
@@ -76,6 +77,11 @@
         c = mix(c, sum / w, uCalm);
       }
       c = warm(c);
+      if (uHouse.w > 0.) {      // the lamps in the house: what is lit there gets a little brighter or darker, the porch, the window over it, and the windows in the middle and on the right each for themselves
+        float lit = smoothstep(.12, .42, c.r - c.b) * smoothstep(.28, .6, c.r);
+        float by = mix(mix(uLamps.y, uLamps.x, smoothstep(-.02, .02, uv.y - uHouse.z)), mix(uLamps.z, uLamps.w, smoothstep(-.012, .012, uv.x - uHouse.y)), smoothstep(-.012, .012, uv.x - uHouse.x));
+        c *= 1. + lit * by;
+      }
     }
 
     float f = smoothstep(uFade.x, uFade.y, p.y);
@@ -117,7 +123,7 @@
      comes from Deep rose dusk. */
   const OPENING = ['o_far', 'o_ridge', 'o_pines', 'o_lawn'];
   const CARRYING = ['anxiety', 'depression', 'adhd', 'transition', 'relationships', 'trauma', 'bipolar', 'hormones', 'lgbtq'].map(n => 'small/bg-' + n);
-  const PAINTED = { new: [...OPENING, 'moon', 'glow', 'moon-day', 'd_street1', 'd_street2', 'd_street3', 'h_far', 'h_left', 'h_pines', 'h_meadow', ...CARRYING], midjourney: OPENING };
+  const PAINTED = { new: [...OPENING, 'moon', 'glow', 'd_street1', 'd_street2', 'd_street3', 'h_far', 'h_left', 'h_pines', 'h_meadow', ...CARRYING], midjourney: OPENING };
   const look = () => { const l = document.documentElement.dataset.look; return l === 'pine' || l === 'dusk' || l === 'midjourney' ? l : 'new'; };
   const base = l => (l === 'pine' ? 'pine' : 'dusk');
   const art = (name, l = look()) => 'assets/img/' + ((PAINTED[l] || []).includes(name) ? l + '/' : l === 'pine' ? '' : 'dusk/') + name + '.webp';      // the pictures that differ between the themes
@@ -125,15 +131,19 @@
   /* The light around the moon: the haze of the sky, a little brighter near the moon. It is wider than it is
      high, with long low wisps, so it never looks like a perfect circle of light, and it is laid down as
      speckles of the same size as the grain of the sky. HALO is its width in moons, as in site.css.
-     The moon of the new set has its own light, a picture that is GLOW moons wide. */
-  const HALO = 4.4, GLOW = 2.18;
+     The moon of the new set has its own painted light, a picture that is GLOW moons wide. It ends too soon for a light in
+     the sky, so the haze takes over from it: together they fade as LIGHT says, all the way out, without an edge.
+     NEAR is how strong the painted light is at 1.05, 1.15, ... times the radius of the moon; source/moon.py prints it. */
+  const HALO = 4.4, GLOW = 2.18, NEAR = [.422, .259, .157, .086, .031, .005, .001, 0];
+  const LIGHT = d => .25 * Math.exp((1 - d) / .17) + .19 * Math.exp((1 - d) / .78);
+  const near = d => { const i = Math.max(0, (d - 1.05) * 10), k = Math.min(NEAR.length - 2, i | 0); return Math.max(0, NEAR[k] + (NEAR[k + 1] - NEAR[k]) * Math.min(1, i - k)); };
   const sheet = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
-  const SPECKS = { pine: [208, 204, 156], dusk: [236, 212, 186] };
+  const SPECKS = { pine: [208, 204, 156], dusk: [236, 212, 186], new: [255, 224, 182] };
   let haze, specks, lit;
   function halo() {
     if (haze && lit === look()) return { haze, specks };
     lit = look();
-    const N = 360, cols = 5, rows = 19, s = t => t * t * (3 - 2 * t); let seed = 41;
+    const own = (PAINTED[lit] || []).includes('glow'), N = 360, cols = 5, rows = 19, s = t => t * t * (3 - 2 * t); let seed = 41;
     const knots = Array.from({ length: cols * rows }, () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296) - .5);
     haze = sheet(N); specks = sheet(512);
     let x = haze.getContext('2d'), im = x.createImageData(N, N);
@@ -141,22 +151,29 @@
       const u = i / N * 2 - 1, v = j / N * 2 - 1, far = Math.hypot(u, v), fx = i / N * (cols - 1), fy = j / N * (rows - 1);
       const x0 = Math.min(cols - 2, fx | 0), y0 = Math.min(rows - 2, fy | 0), tx = s(fx - x0), ty = s(fy - y0), k = y0 * cols + x0;
       const wisp = (knots[k] * (1 - tx) + knots[k + 1] * tx) * (1 - ty) + (knots[k + cols] * (1 - tx) + knots[k + cols + 1] * tx) * ty;
+      if (own) {      // 2.55 because the specks cover two fifths of it. A little stronger at the lower right, where the moon is brightest
+        const d = far * HALO, side = 1 + .2 * (u + v) / Math.max(.2, far * 1.42) * Math.min(1, d - 1);
+        im.data[(j * N + i) * 4 + 3] = 255 * Math.max(0, Math.min(1, 2.55 * (LIGHT(d) - near(d)) * side * (1 + wisp * .3) * s(Math.max(0, Math.min(1, (1 - far) / .5)))));
+        continue;
+      }
       const R = Math.hypot(u * .72, v * 1.16 - .05) * HALO;
       im.data[(j * N + i) * 4 + 3] = 255 * Math.min(1, .62 * Math.exp(-Math.max(0, R - .9) * .74) * (1 + wisp * .95) * s(Math.max(0, Math.min(1, (1 - far) / .55))));
     }
     x.putImageData(im, 0, 0);
     const n = noise(); x = specks.getContext('2d'); im = x.createImageData(512, 512);
-    for (let i = 0; i < 512 * 512; i++) { SPECKS[base(lit)].forEach((v, k) => { im.data[i * 4 + k] = v; }); im.data[i * 4 + 3] = Math.max(0, Math.min(255, 100 + (n[i * 4] - 127) * .92)); }
+    for (let i = 0; i < 512 * 512; i++) { (SPECKS[lit] || SPECKS[base(lit)]).forEach((v, k) => { im.data[i * 4 + k] = v; }); im.data[i * 4 + 3] = Math.max(0, Math.min(255, 100 + (n[i * 4] - 127) * .92)); }
     x.putImageData(im, 0, 0);
     return { haze, specks };
   }
   /* the same light as one picture, for the small scenes. own is the light of the new moon */
   function haloPicture(own) {
-    if (own) { const c = sheet(1000), n = 1000 * GLOW / HALO, x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(own, (1000 - n) / 2, (1000 - n) / 2, n, n); return c; }
     const h = halo(), c = sheet(640), x = c.getContext('2d');
     x.scale(.7, .7); x.fillStyle = x.createPattern(h.specks, 'repeat'); x.fillRect(0, 0, 915, 915); x.setTransform(1, 0, 0, 1, 0, 0);
     x.globalCompositeOperation = 'destination-in'; x.imageSmoothingQuality = 'high'; x.drawImage(h.haze, 0, 0, 640, 640);
-    return c;
+    if (!own) return c;
+    const both = sheet(1000), n = 1000 * GLOW / HALO, y = both.getContext('2d');
+    y.imageSmoothingQuality = 'high'; y.drawImage(c, 0, 0, 1000, 1000); y.drawImage(own, (1000 - n) / 2, (1000 - n) / 2, n, n);
+    return both;
   }
 
   /* ---------- color harmony ----------
@@ -266,12 +283,14 @@
       this.gl.viewport(0, 0, W, H);
     }
 
-    /* state: {scroll, progress, drift, moonX} */
+    /* state: {scroll, progress, drift, moonX, lamps, only}. only = draw just the house again */
     draw(state) {
       if (!this.ready || !this.w) return;
       const gl = this.gl, u = this.u, r = this.r, o = this.opts, W = this.canvas.width, H = this.canvas.height, fade = o.fade || 0;
+      const house = o.layers.find(l => l.house), box = state.only && house && house.box(this.w, this.h, state);
+      if (state.only) { if (!box) return; gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.floor(box[0] * r), Math.floor(H - box[3] * r), Math.ceil((box[2] - box[0]) * r), Math.ceil((box[3] - box[1]) * r)); }
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniform2f(u.uRes, W, H);
+      gl.uniform2f(u.uRes, W, H); gl.uniform4f(u.uLamps, ...(state.lamps || [0, 0, 0, 0]));
       gl.uniform1f(u.uGrain, r > 1.4 ? Math.max(1, Math.round(r * .7)) : 1);
       gl.uniform3fv(u.uGround, hex(KM.ground || o.ground));
       gl.uniform1f(u.uCalm, KM.calm); gl.uniform4f(u.uWarm, ...warmth());
@@ -284,7 +303,7 @@
         const lw = l._w * s * r, lh = l._h * s * r, n = l._tex.length;
         gl.uniform1f(u.uAmp, l.grain || 0); gl.uniform1f(u.uStroke, l.stroke || 0); gl.uniform1f(u.uGain, l.gain || 1);
         gl.uniform1f(u.uColor, l.color ? 1 : 0); if (l._c) gl.uniform3fv(u['uC[0]'], l._c);
-        gl.uniform1f(u.uRepeat, l.repeat && n === 1 ? 1 : 0);
+        gl.uniform1f(u.uRepeat, l.repeat && n === 1 ? 1 : 0); gl.uniform4f(u.uHouse, ...(l.house && state.lamps ? l.house : [0, 0, 0]), l.house && state.lamps ? 1 : 0);
         const piece = (tex, from, to) => {
           from = Math.round(from); to = Math.round(to);
           if (to <= 0 || from >= W) return;
@@ -300,6 +319,7 @@
           for (let at = first; at < W; at += lw) l._tex.forEach((t, i) => piece(t, at + lw * i / n, at + lw * (i + 1) / n));
         }
       }
+      gl.disable(gl.SCISSOR_TEST);
     }
   }
 
@@ -308,12 +328,20 @@
   const narrow = matchMedia('(max-width: 1000px)');
   const openScale = (w, l) => Math.max(w / OPEN.w, (valley(l) && narrow.matches ? .00047 : .0006) * innerHeight);        // --open in site.css is the same number
   const openFocus = l => (valley(l) ? (narrow.matches ? .93 : .85) : narrow.matches ? .9 : .6);      // and this is --open-x
+  const HOUSE = [1780, 1085, 2960, 1480];      // everything the lamps light up, in the picture
   const opening = l => ([name, x0, y0, lag]) => ({
     src: art('o_' + name, l), color: true,
     place(w, h, st) {
       const s = openScale(w, l);
       return [(w - OPEN.w * s) * openFocus(l) + x0 * s, h - OPEN.h * s + y0 * s + (st.scroll || 0) * lag, s / (OPEN.res[l] || .82)];
-    }
+    },
+    ...(lag ? {} : {      // the front layer has the house: where the porch ends, where the windows on the right begin, and where the upper floor ends, as parts of the layer
+      house: valley(l) ? [2405 / 2944, 2600 / 2944, (1172 - y0) / 750] : [2380 / 2944, 2490 / 2944, (1215 - y0) / 648],
+      box(w, h, st) {      // in css pixels, and only what is in the window
+        const s = openScale(w, l), x = (w - OPEN.w * s) * openFocus(l), y = h - OPEN.h * s, b = [Math.max(0, x + HOUSE[0] * s), Math.max(0, y + HOUSE[1] * s, st.scroll || 0), Math.min(w, x + HOUSE[2] * s), Math.min(h, y + HOUSE[3] * s)];
+        return b[2] > b[0] && b[3] > b[1] ? b : null;
+      }
+    })
   });
   const PIECES = l => (valley(l)      // name, place in the picture, and how much slower it moves than the page
     ? [['far', 200, 950, .1], ['ridge', 650, 1100, .065], ['pines', 1050, 350, .035], ['lawn', 0, 900, 0]]

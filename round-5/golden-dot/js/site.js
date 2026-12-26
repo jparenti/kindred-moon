@@ -38,6 +38,13 @@
   /* ---------- one frame loop for the moon, the hills and the words on the drive ---------- */
   const bar = $('.bar'), drive = $('.drive'), beats = $$('.beat'), themed = $$('[data-theme]').filter(e => e !== bar);
   const marks = [[-.2, -.1, .17, .22], [.27, .32, .45, .50], [.55, .60, .69, .74], [.79, .84, 2, 3]];
+  /* The lamps in the house at the top. Slow waves that never line up, and now and then a short dip: 0 is as painted, -.1 a tenth darker.
+     The porch moves the most, and the others less. */
+  let lit = 0, flame = 0, lamps = null;
+  const flicker = (t, i) => {
+    const w = (f, p) => Math.sin(t * f + p + i * 2.4), slow = .5 * w(1.7, 0) + .3 * w(3.9, 1.3) + .2 * w(8.3, 4.1), dip = Math.pow(Math.max(0, w(.43, .7) * w(1.13, 2.2)), 6) * (.6 + .4 * w(13, 0));
+    return [1, .6, .75, .6][i] * ((slow - .7) * .052 - dip * .09);
+  };
   let tops = [], raf = 0, prev = 0, drift = 0, lastS = -1, redraw = true;
 
   /* The header scrolls away with the page and comes back with the page, one pixel for one pixel. If you
@@ -75,7 +82,10 @@
     }
     const H = scenes.hero, D = scenes.drive, M = scenes.morning;
     if (H && H.ready && H.seen) {
-      if (S !== lastS || redraw || H.dirty) { H.draw({ scroll: still ? 0 : S }); H.dirty = false; }
+      const all = S !== lastS || redraw || H.dirty, due = !still && now - lit > 45;
+      if (due) { lit = now; lamps = [0, 1, 2, 3].map(i => flicker(now / 1000, i)); }
+      if (all || due) { H.draw({ scroll: still ? 0 : S, lamps, only: !all }); H.dirty = false; }
+      if (!still && !flame) flame = setTimeout(() => { flame = 0; wake(); }, 50);      // the lamps go on when nothing else moves
     }
     if (D && D.ready && D.seen) {
       const r = drive.getBoundingClientRect(), p = clamp(-r.top / Math.max(1, r.height - vh), 0, 1);
@@ -120,16 +130,17 @@
   const paint = () => { $('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--dusk').trim(); };
   pictures(KM.look()); paint();
   let turn = 0;
-  KM.setLook = async (look, harmony = KM.harmony()) => {
+  KM.setLook = async (look, harmony = KM.harmony(), far = root.dataset.scenes || '') => {      // far = '' (the wide small scenes) or 'close'
     const me = ++turn, ready = Object.entries(scenes).filter(([, s]) => s.ready);
     const names = both.filter(({ e }) => e.complete && e.naturalWidth).map(({ name }) => name).concat(look === 'pine' ? 'o_sky' : KM.own(look) ? 'glow' : []);      // the other skies are gradients
     const near = names.map(name => { const i = new Image(); i.src = KM.art(name, look); return i.decode().catch(() => {}); });
-    const show = await Promise.all([...ready.map(([n, s]) => s.load(LAYERS[n](look))), KM.scenes.change(look), ...near, shift(look, harmony).catch(() => {})]);
+    const show = await Promise.all([...ready.map(([n, s]) => s.load(LAYERS[n](look))), KM.scenes.change(look, far), ...near, shift(look, harmony).catch(() => {})]);
     if (me !== turn) return false;
     root.dataset.look = look; if (harmony) root.dataset.harmony = harmony; else delete root.dataset.harmony;
+    if (far) root.dataset.scenes = far; else delete root.dataset.scenes;
     pictures(look); paint();
     Object.entries(scenes).forEach(([n, s]) => { s.opts.ground = ink(); if (!s.ready) s.opts.layers = LAYERS[n](look); });
-    show.forEach(f => f && f()); KM.moon.light();
+    show.forEach(f => f && f()); KM.moon.light(); KM.moon.measure(); wake();
     return true;
   };
 
@@ -154,7 +165,7 @@
   matchMedia('(min-width: 681px)').addEventListener('change', () => setMenu(false));
 
   /* ---------- who I work with ---------- */
-  const rows = $$('.row'), lens = $('.services .lens'), gold = $('.phase', lens);
+  const rows = $$('.row'), lens = $('.services .lens');
   /* The lit part of a moon, k = 0 (new) to 1 (full) of its width: the outer edge on one side, and a line between
      light and dark that starts there, straightens at the half moon, and rounds out the other way. The whole moon
      leans over, as it does in the sky, so the light comes in from the lower right or the upper left. */
@@ -165,26 +176,35 @@
     for (let i = 32; i >= 0; i--) { const a = Math.PI * i / 32; P.push([dir * 51 * c * Math.sin(a), -51 * Math.cos(a)]); }
     return `polygon(${P.map(([x, y]) => (50 + x * lean[0] - y * lean[1]).toFixed(2) + '% ' + (50 + x * lean[1] + y * lean[0]).toFixed(2) + '%').join(',')})`;
   };
+  /* Two wipes with the same shape, speed and easing. The first one takes the picture off the gold moon that is under it, until the moon is all
+     gold, and the second one brings in the next picture. Fast at first and long in slowing down, just like the circle in js/moon.js. */
+  const WIPE = 950, FULL = .66 * WIPE, wipe = ms => Math.min(1, 1.011 * (1 - Math.pow(2, -10 * clamp(ms / WIPE, 0, 1))));      // at FULL it has reached the edge
   let turning = null;
   const turnTo = (name, dir) => {
-    if (turning) turning.end();
-    const was = $('img.is-on', lens), next = $(`img[data-view="${name}"]`, lens);
+    const next = $(`img[data-view="${name}"]`, lens);
+    const take = me => { me.next = next; me.ready = false; const ok = () => { if (me.next === next) me.ready = true; }; next.loading = 'eager'; next.decode().then(ok, ok); };
+    if (turning) {      // someone is quicker than the moon: before the second wipe the other picture just takes its place, and after that it waits for its turn
+      if (!turning.second && next !== turning.was) { turning.then = null; take(turning); } else turning.then = [name, dir];
+      return;
+    }
+    const was = $('img.is-on', lens), me = { was, first: 0, second: 0, then: null };
     if (next === was) return;
-    const quick = t => 1 - Math.pow(2, -10 * clamp(t, 0, 1)), me = turning = {      // fast at first and long in slowing down, just like the circle in js/moon.js
-      raf: 0, from: 0,
-      end() { cancelAnimationFrame(me.raf); was.classList.remove('is-on'); next.classList.remove('is-next'); next.classList.add('is-on'); next.style.clipPath = ''; gold.style.display = 'none'; turning = null; },
-      step(now) {
-        if (turning !== me) return;
-        const t = clamp((now - (me.from = me.from || now)) / 1000, 0, 1);
-        if (t === 1) return me.end();
-        gold.style.clipPath = phase(quick(t / .95), dir);
-        next.style.clipPath = phase(quick((t - .05) / .95), dir);
-        me.raf = requestAnimationFrame(me.step);
-      }
+    const end = () => {
+      was.classList.remove('is-on'); me.next.classList.remove('is-next'); me.next.classList.add('is-on'); was.style.clipPath = me.next.style.clipPath = ''; turning = null;
+      if (me.then) turnTo(...me.then);
     };
-    if (still || KM.moon.open(lens) < 1) return me.end();
-    const go = () => { if (turning !== me) return; gold.style.clipPath = next.style.clipPath = phase(0, dir); next.classList.add('is-next'); gold.style.display = 'block'; me.raf = requestAnimationFrame(me.step); };
-    next.loading = 'eager'; next.decode().then(go, go);
+    const step = now => {
+      me.first = me.first || now;
+      if (!me.second && me.ready && now - me.first >= FULL) { me.second = now; me.next.classList.add('is-next'); }
+      const k = me.second ? wipe(now - me.second) : 0;
+      if (k > (me.then ? .985 : .9999) || KM.moon.open(lens) < 1) return end();
+      was.style.clipPath = phase(1 - wipe(now - me.first), -dir);
+      if (me.second) me.next.style.clipPath = phase(k, dir);
+      requestAnimationFrame(step);
+    };
+    take(me);
+    if (still || KM.moon.open(lens) < 1) return end();
+    turning = me; requestAnimationFrame(step);
   };
   const open = row => {
     if (row.classList.contains('is-open')) return;

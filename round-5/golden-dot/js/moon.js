@@ -41,16 +41,14 @@
     i.src = src;
     return Object.assign(list, { change: to => { if (i.getAttribute('src') !== to) i.src = to; else if (i.complete && i.naturalWidth) fresh(); } });
   };
-  /* The newest set has another moon for the morning at the end: pale, and the sky shows through where it isn't lit. It is DAY moons wide. */
-  const [large, medium] = layer('assets/img/stamp.webp', [1400, 460], true), [small] = layer('assets/img/stamp-s.webp', [200], true), sky = layer(KM.art('moon'), [600]), [face] = sky, pale = layer('assets/img/new/moon-day.webp', [480]), [dawn] = pale;
-  dawn.className = 'dawn';
+  const [large, medium] = layer('assets/img/stamp.webp', [1400, 460], true), [small] = layer('assets/img/stamp-s.webp', [200], true), sky = layer(KM.art('moon'), [600]), [face] = sky;
   const light = () => { const h = KM.halo(), use = (c, name) => c.toBlob(b => root.style.setProperty(name, `url(${URL.createObjectURL(b)})`)); use(h.haze, '--haze'); use(h.specks, '--specks'); const now = KM.look() + KM.harmony(); if (sky.look !== now) { sky.look = now; sky.change(KM.art('moon')); ink(); } };
   sky.look = KM.look() + KM.harmony(); light();
   const show = (c, o) => { c.style.opacity = o; c.style.visibility = o > .004 ? 'visible' : 'hidden'; };
   const dpr = () => Math.min(devicePixelRatio || 1, 2);
-  function paint(d, m, turn, day) {
+  function paint(d, m, turn) {
     const s = 1 - clamp((d - 54) / 40, 0, 1), big = band(d * dpr(), 460, 620), print = Math.min(1, (1 - m) * 6);
-    show(large, big > 0 ? print : 0); show(medium, s < 1 ? (1 - big) * print : 0); show(small, s * print); show(face, m * (1 - day)); show(dawn, m * day);      // the next size waits underneath, so the gold never thins out
+    show(large, big > 0 ? print : 0); show(medium, s < 1 ? (1 - big) * print : 0); show(small, s * print); show(face, m);      // the next size waits underneath, so the gold never thins out
     [large, medium, small].forEach(c => { c.style.transform = `rotate(${turn.toFixed(1)}deg)`; });
   }
 
@@ -61,10 +59,11 @@
     const S = scrollY;
     stops = [...document.querySelectorAll('.slot')].filter(e => e.offsetParent || e.getClientRects().length).map(e => {
       const d = e.dataset, r = e.getBoundingClientRect(), y = r.top + S + r.height / 2, box = e.closest('section, footer').getBoundingClientRect();
-      const o = { e, d: r.width, y, scene: d.hold === 'scene', moon: +d.moon || 0, glow: +d.glow || 0, print: 'print' in d, drawn: 'drawn' in d || 'print' in d, behind: 'behind' in d, rise: 'rise' in d, leave: d.leave, lens: e.parentNode.hasAttribute('data-lens') ? e.parentNode : null, bottom: box.bottom + S, lag: 0, from: 0 };
+      const o = { e, d: r.width, y, scene: d.hold === 'scene', moon: +d.moon || 0, glow: d.slot === 'dawn' && !KM.own(KM.look()) ? 0 : +d.glow || 0, print: 'print' in d, drawn: 'drawn' in d || 'print' in d, behind: 'behind' in d, rise: 'rise' in d, leave: d.leave, lens: e.parentNode.hasAttribute('data-lens') ? e.parentNode : null, bottom: box.bottom + S, lag: 0, from: 0 };
       if (d.pin) { o.a = box.top + S; o.b = box.bottom + S - vh; }
       else if (o.scene) { o.a = 0; o.b = 0; }
       else { o.a = y - vh * (d.in ? +d.in : .74); o.b = y - vh * (d.out ? +d.out : .42); }
+      if (d.keep) o.b = y + r.width * d.keep;      // a picture that stays until it is nearly out of the window
       if (o.rise) o.b = max + 1e5;
       return o;
     });
@@ -165,9 +164,8 @@
     if (here) {
       s.width = s.height = p.d.toFixed(2) + 'px'; s.opacity = seen < 1 ? seen.toFixed(3) : '';
       s.transform = `translate3d(${(p.x - p.d / 2).toFixed(2)}px,${(p.y - p.d / 2 + off).toFixed(2)}px,0)`;
-      const ends = o => o && o.e.dataset.slot === 'dawn', own = KM.own(KM.look());
-      const day = ends(A) ? 1 : !leaving && away && ends(B) ? (own ? 1 : soft(band(ss, mix(A.b, B.a, .45), B.a))) : 0;
-      paint(p.d, m, turn, own ? day : 0);
+      const ends = o => o && o.e.dataset.slot === 'dawn', day = ends(A) ? 1 : !leaving && away && ends(B) ? soft(band(ss, mix(A.b, B.a, .45), B.a)) : 0;
+      paint(p.d, m, turn);
       if (day !== lastDay) disc.style.setProperty('--day', (lastDay = day).toFixed(3));
       glow.style.opacity = g; glow.style.display = g ? 'block' : 'none';
     }

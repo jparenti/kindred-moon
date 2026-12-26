@@ -18,11 +18,12 @@
   document.documentElement.classList.add('js');
   /* the pictures: new (the newest set), midjourney (the set before it), dusk (Deep rose dusk) or pine (Muted pine). The Adjust panel switches them, and ?look=midjourney in the address opens the previous set. */
   try { const look = new URLSearchParams(location.search).get('look') || localStorage.getItem('golden-dot-5b-look'); if (['midjourney', 'dusk', 'pine'].includes(look)) document.documentElement.dataset.look = look; } catch (e) { /* storage is off: the standard set */ }
-  /* the headline font (Hedvig Letters Serif, or ?font=season, newsreader, recoleta or sentient) and the color harmony (?harmony=logo, windows or moon), also from the Adjust panel */
+  /* the headline font (Hedvig Letters Serif, or ?font=issey, season, newsreader, recoleta or sentient), the color harmony (?harmony=logo, windows or moon) and the closer small scenes (?scenes=close), also from the Adjust panel */
   try {
-    const asked = new URLSearchParams(location.search), kept = JSON.parse(localStorage.getItem('golden-dot-5b-adjust') || '{}').type || {}, font = asked.get('font') || kept.face, harmony = asked.get('harmony') || kept.harmony;
-    if (['season', 'newsreader', 'recoleta', 'sentient'].includes(font)) document.documentElement.dataset.face = font;
+    const asked = new URLSearchParams(location.search), kept = JSON.parse(localStorage.getItem('golden-dot-5b-adjust') || '{}').type || {}, font = asked.get('font') || kept.face, harmony = asked.get('harmony') || kept.harmony, scenes = asked.get('scenes') || kept.scenes;
+    if (['issey', 'season', 'newsreader', 'recoleta', 'sentient'].includes(font)) document.documentElement.dataset.face = font;
     if (['logo', 'windows', 'moon'].includes(harmony)) document.documentElement.dataset.harmony = harmony;
+    if (scenes === 'close') document.documentElement.dataset.scenes = scenes;
   } catch (e) { /* storage is off: the standard ones */ }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('still');
 </script>
@@ -103,7 +104,6 @@
         <img class="is-on" data-view="teens" src="assets/img/dusk/view-teens.webp" width="1200" height="1200" alt="Three teenagers laughing on the back of an old pickup truck at dusk, under a string of warm lights.">
         <img data-view="women" src="assets/img/dusk/view-women.webp" width="1200" height="1200" alt="A woman with a mug sitting by a tall glowing window, and a golden retriever resting its head on her lap." loading="lazy">
         <img data-view="families" src="assets/img/dusk/view-families.webp" width="1200" height="1200" alt="A family of four around a small campfire at dusk, with a grandparent wrapped in a blanket and a child toasting a marshmallow." loading="lazy">
-        <i class="phase" aria-hidden="true"></i>
       </div>
     </div>
   </section>
@@ -162,7 +162,7 @@
     <div class="wrap about-grid">
       <div class="faces">
         <div class="lens lens-face" data-lens>
-          <i class="slot" data-slot="face" data-in=".7" data-out=".22"></i>
+          <i class="slot" data-slot="face" data-in=".7" data-keep=".36"></i>
           <img class="is-on" src="assets/img/francesca.webp" width="700" height="700" alt="Francesca Parenti smiling on a mustard-colored couch." loading="lazy">
         </div>
         <div class="dog"><img src="assets/img/francesca-and-dog.webp" width="640" height="640" alt="Francesca laughing with her arm around her brown and white dog, who is wearing a flowered bandana." loading="lazy"></div>
@@ -189,10 +189,8 @@
     </div>
     <div class="room-scene">
       <picture><source media="(max-width: 1000px)" srcset="assets/img/dusk/room-s-dark.webp"><img src="assets/img/dusk/room-dark.webp" alt="" loading="lazy"></picture>
-      <i class="slot slot-lamp" data-slot="lamp" data-behind data-in=".8" data-out=".4" data-late=".35" data-leave="scroll"></i>
+      <i class="slot slot-lamp" data-slot="lamp" data-behind data-in=".76" data-out=".4" data-late=".35" data-leave="scroll"></i>
       <picture class="lit"><source media="(max-width: 1000px)" srcset="assets/img/dusk/room-s.webp"><img src="assets/img/dusk/room.webp" alt="An illustration of a room in the evening. Two armchairs, one green and one terracotta, face each other beside a lit lamp and a tall plant, with two steaming mugs on the table between them." loading="lazy"></picture>
-      <span class="tag t-tea">Tea, always</span>
-      <span class="tag t-plants">Great listener. I take better&nbsp;notes.</span>
     </div>
   </section>
 
@@ -256,7 +254,7 @@
         </div>
       </form>
     </div>
-    <i class="slot slot-dawn" data-slot="dawn" data-in=".6" data-out=".42" data-late=".45" data-leave="set" data-moon="1"></i>
+    <i class="slot slot-dawn" data-slot="dawn" data-in=".6" data-out=".42" data-late=".45" data-leave="set" data-moon="1" data-glow=".7"></i>
   </section>
 </main>
 

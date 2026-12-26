@@ -6,11 +6,12 @@
    Pictures are in assets/img/small/. To change one, replace the file and keep its shape. The
    backgrounds (bg-*) come in both themes, so the ones for Deep rose dusk are in assets/img/dusk/small/.
    The newest set has nine pictures of its own. Its scenes are in js/carrying.js, and their pictures in
-   assets/img/new/small/. */
+   assets/img/new/small/. They also come closer, cropped around what they are about (data-scenes="close" on
+   <html>), with pictures in assets/img/new/close/. */
 (function () {
   'use strict';
   const KM = window.KM, TAU = Math.PI * 2, SRC = 'assets/img/small/';
-  const MOON = { x: 0, y: -34, r: 19 };
+  const MOON = { x: 0, y: -34, r: 19 }, HIGH = { x: 0, y: -66, r: 20 };      // HIGH = in the closer pictures
   const seeded = s => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
   const ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -249,19 +250,22 @@
 
   const tiles = [...document.querySelectorAll('canvas[data-story]')].map(c => ({ c, x: c.getContext('2d', { alpha: false }), name: c.dataset.story, on: false, ready: false, away: false }));
   const size = tile => {
+    const M = tile.near ? HIGH : MOON;
     const r = Math.min(devicePixelRatio || 1, 2), w = tile.c.clientWidth, h = tile.c.clientHeight, W = Math.round(w * r), H = Math.round(h * r);
     if (tile.c.width !== W || tile.c.height !== H) { tile.c.width = W; tile.c.height = H; }
     tile.k = h * r / 220; tile.hw = Math.min(160, w / h * 110);
     const s = tile.c.parentNode.querySelector('.slot-tile');
-    if (s) { s.style.width = 2 * MOON.r * h / 220 + 'px'; s.style.left = tile.c.offsetLeft + w / 2 + MOON.x * h / 220 + 'px'; s.style.top = tile.c.offsetTop + h / 2 + MOON.y * h / 220 + 'px'; }
+    if (s) { s.style.width = 2 * M.r * h / 220 + 'px'; s.style.left = tile.c.offsetLeft + w / 2 + M.x * h / 220 + 'px'; s.style.top = tile.c.offsetTop + h / 2 + M.y * h / 220 + 'px'; }
   };
   const pen = tile => {
-    const c = tile.x, get = tile.pics;
+    const c = tile.x, get = tile.pics, near = tile.near, M = near ? HIGH : MOON;
     return {
-      c,
-      /* a picture, `w` units wide, standing on x,y at the point ax,ay (0 to 1). cut = only this part of it: x, y, width, height */
+      c, near,
+      /* where the moon is, in the units of the scene */
+      m: near ? { x: near.x + M.x / near.zoom, y: near.y + M.y / near.zoom, r: M.r / near.zoom } : M,
+      /* a picture, `w` units wide, standing on x,y at the point ax,ay (0 to 1). cut = only this part of it: x, y, width and height, each from 0 to 1 */
       pic(name, x, y, w, o = {}) {
-        const i = get[name], [cx, cy, cw, ch] = o.cut || [0, 0, i.width, i.height], h = w * ch / cw, { ax = .5, ay = .5, rot = 0, sx = 1, sy = 1, skew = 0, alpha = 1 } = o;
+        const i = get[name], [cx, cy, cw, ch] = (o.cut || [0, 0, 1, 1]).map((v, k) => v * (k % 2 ? i.height : i.width)), h = w * ch / cw, { ax = .5, ay = .5, rot = 0, sx = 1, sy = 1, skew = 0, alpha = 1 } = o;
         c.save(); c.translate(x, y); if (rot) c.rotate(rot); if (skew) c.transform(1, 0, -skew, 1, 0, 0); if (sx !== 1 || sy !== 1) c.scale(sx, sy);
         if (alpha !== 1) c.globalAlpha = alpha;
         c.drawImage(i, cx, cy, cw, ch, -w * ax, -h * ay, w, h); c.restore();
@@ -270,37 +274,43 @@
       shade(x, y, rx, ry, a) { c.globalAlpha = a; c.drawImage(shade, x - rx, y - ry, rx * 2, ry * 2); c.globalAlpha = 1; },
       moon(g = .9) {
         if (tile.away) return;                 // it has lifted off
-        const R = MOON.r * KM.HALO;
-        c.globalAlpha = g; c.drawImage(halo, MOON.x - R, MOON.y - R, R * 2, R * 2); c.globalAlpha = 1;
-        c.drawImage(face, MOON.x - MOON.r, MOON.y - MOON.r, MOON.r * 2, MOON.r * 2);
-      }
+        const R = M.r * KM.HALO;
+        c.save(); tile.stand(false);
+        c.globalAlpha = g; c.drawImage(halo, M.x - R, M.y - R, R * 2, R * 2); c.globalAlpha = 1;
+        c.drawImage(face, M.x - M.r, M.y - M.r, M.r * 2, M.r * 2); c.restore();
+      },
+      /* the background once more, in front of what is drawn already, but only inside this path */
+      over(path) { c.save(); c.beginPath(); path(c); c.clip(); tile.stand(false); tile.back(); c.restore(); }
     };
   };
   const draw = (tile, t) => {
     if (!tile.ready) return;
-    const { x, c, k } = tile;
-    x.setTransform(1, 0, 0, 1, 0, 0); x.setTransform(k, 0, 0, k, c.width / 2, c.height / 2);
-    const wide = 110 * tile.pics.bg.width / tile.pics.bg.height;      // half of its width
-    x.drawImage(tile.pics.bg, -wide, -110, wide * 2, 220);
+    const { x, c, k, near } = tile;
+    tile.stand = close => { x.setTransform(k, 0, 0, k, c.width / 2, c.height / 2); if (close && near) { x.scale(near.zoom, near.zoom); x.translate(-near.x, -near.y); } };
+    tile.back = () => { const wide = 110 * tile.pics.bg.width / tile.pics.bg.height; x.drawImage(tile.pics.bg, -wide, -110, wide * 2, 220); };
+    tile.stand(false); tile.back(); tile.stand(true);
     tile.f(tile.d, t, tile.hw);
   };
   const START = { adhd: 13, transition: 5, relationships: 3.6, hormones: 5.4, bipolar: 2, anxiety: 4 }, OWN = { adhd: 6.4, bipolar: .6 };
   const fresh = l => (l === 'new' ? KM.carrying : null);
   const clock = tile => ((fresh(shown) && OWN[tile.name]) || START[tile.name] || 4) + (tile.now || 0);
   /* everything one scene needs in one set of pictures. Hands back a function that puts it in the tile */
-  const fetchFor = (tile, look) => {
-    const S = (fresh(look) || scenes)[tile.name], names = [KM.art('small/bg-' + tile.name, look), ...S.needs.map(n => (fresh(look) ? `assets/img/new/small/${n}.webp` : n))];
+  const which = () => root.dataset.scenes || '';      // '' (wide) or 'close'
+  const fetchFor = (tile, look, far) => {
+    const S = (fresh(look) || scenes)[tile.name], near = fresh(look) && far === 'close' ? S.close : null;
+    const from = n => (near ? `assets/img/new/close/${n}.webp` : fresh(look) ? `assets/img/new/small/${n}.webp` : n);
+    const names = [near ? from('bg-' + tile.name) : KM.art('small/bg-' + tile.name, look), ...S.needs.map(from)];
     return Promise.all(names.map(pic)).then(([bg, ...rest]) => () => {
       tile.pics = { bg: KM.tone(bg) }; S.needs.forEach((n, i) => { tile.pics[n] = KM.tone(rest[i]); });
-      tile.f = S.make(); tile.d = pen(tile); tile.ready = true;
+      tile.near = near; tile.f = S.make(near); tile.d = pen(tile); tile.ready = true;
       tile.said = tile.said || tile.c.getAttribute('aria-label'); tile.c.setAttribute('aria-label', S.say || tile.said);
     });
   };
   const load = tile => {
     if (tile.loading) return; tile.loading = true;
-    const look = KM.look();
-    Promise.all([pic(KM.art('moon', look)), light(look), fetchFor(tile, look)]).then(([moon, own, put]) => {
-      if (look !== KM.look()) { tile.loading = false; return load(tile); }      // another set was picked meanwhile
+    const look = KM.look(), far = which();
+    Promise.all([pic(KM.art('moon', look)), light(look), fetchFor(tile, look, far)]).then(([moon, own, put]) => {
+      if (look !== KM.look() || far !== which()) { tile.loading = false; return load(tile); }      // another set was picked meanwhile
       if (!face || shown !== look) { prepare(moon, own); shown = look; }
       put(); size(tile); draw(tile, clock(tile)); tile.c.classList.add('is-in');
     }).catch(() => tile.c.classList.add('is-in'));
@@ -323,9 +333,9 @@
   /* the last moon lifts off its picture and travels on: js/moon.js says when */
   const moon = (slot, here) => { const t = tiles.find(t => t.c.parentNode === slot.parentNode); if (t && t.away === here) { t.away = !here; draw(t, clock(t)); } };
   /* another set of pictures: fetches the ones for the scenes that are on the page, and hands back a function that shows them */
-  const change = look => {
+  const change = (look, far = which()) => {
     const on = tiles.filter(t => t.ready);
-    return Promise.all([pic(KM.art('moon', look)), light(look), ...on.map(t => fetchFor(t, look))]).then(([moon, own, ...puts]) => () => { prepare(moon, own); shown = look; puts.forEach(f => f()); all(); });
+    return Promise.all([pic(KM.art('moon', look)), light(look), ...on.map(t => fetchFor(t, look, far))]).then(([moon, own, ...puts]) => () => { prepare(moon, own); shown = look; puts.forEach(f => f()); all(); });
   };
   KM.scenes = { resize: all, tiles, draw, moon, change };
   all();

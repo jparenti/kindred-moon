@@ -123,7 +123,13 @@ def colors(a, line, things, keep=.6, green=.5):
 
 
 # ---------- files ----------
+def raw(name, a):
+    """With RAW=<folder>, everything is also saved there without loss, for closer.py."""
+    if os.environ.get('RAW'): Image.fromarray(np.clip(a, 0, 255).round().astype(np.uint8)).save(os.path.join(os.environ['RAW'], name + '.png'))
+
+
 def save(name, a, q=80):
+    raw(name, a)
     Image.fromarray(np.clip(a, 0, 255).round().astype(np.uint8)).save(os.path.join(OUT, name + '.webp'), quality=q, method=6)
     print(name, os.path.getsize(os.path.join(OUT, name + '.webp')) // 1024, 'KB', a.shape[1::-1])
 
@@ -185,15 +191,16 @@ CLOUD = [(530, 640), (538, 625), (538, 606), (552, 598), (566, 588), (580, 585),
 def depression(a):
     m = cut(a, poly(CLOUD, .3)) * poly(CLOUD, 1.2)
     piece('cloud', a, m, (520, 548, 834, 664))
-    hill = np.interp(X[0], [510, 580, 600, 640, 700, 760, 880, 1010], [677, 684.5, 685, 682, 679, 679, 682, 686])[None]
+    hill = np.interp(X[0], [504, 562, 572, 588, 604, 640, 700, 760, 880, 1010], [676.5, 680, 681, 684, 685, 682, 679, 679, 682, 686])[None]
     whole = a.copy()
     hole = np.maximum(cv2.dilate((poly(CLOUD, .5) > .03).astype(np.float32), np.ones((9, 9))), ((X > 562) & (X < 790) & (Y > 640)).astype(np.float32)) * (Y < hill)
     a = across(a, hole, 520, 836, 662, 660, (900, 330, 1300, 560))
     a[Y > hill - 1.5] = whole[Y > hill - 1.5]
     # the rain and the shadow on the grass
     shade = poly([(604, 703), (640, 692), (700, 688), (770, 687), (840, 690), (900, 695), (1006, 696), (1006, 711), (880, 713), (840, 717), (760, 721), (680, 717), (630, 712)], .6)
-    grass = np.maximum(shade > .02, (X > 566) & (X < 770) & (Y < 712)).astype(np.float32) * (Y > hill)
-    save('bg-depression', fill(a, grass, 8, (640, 722, 1000, 742), Y > hill, 5))
+    edge = np.maximum(hill, np.interp(X[0], [500, 566, 590, 604], [693, 688, 686, 685], right=0)[None])      # the end of the far ridge lies between the two
+    grass = np.maximum(shade > .02, (X > 566) & (X < 770) & (Y < 712)).astype(np.float32) * (Y > edge)
+    save('bg-depression', fill(a, grass, 8, (8, 724, 1008, 784), Y > edge, 5))
 
 
 def adhd(a):
@@ -216,12 +223,18 @@ def adhd(a):
     m = np.maximum(m, ((X > 874) & (X < 974) & (Y > 774) & (Y < 812)).astype(np.float32))
     flat = road > .5
     paved = fill(paved, m, 14, (500, 800, 800, 870), flat, 4)
-    stripe = np.zeros((H * 4, W * 4), np.uint8); cv2.line(stripe, (871 * 4, int(785.5 * 4)), (980 * 4, int(806.5 * 4)), 255, 6)
-    stripe = blur(cv2.resize(stripe, (W, H), interpolation=cv2.INTER_AREA) / 255, .6)[..., None] * .55
-    paved = paved * (1 - stripe) + np.float32([62, 98, 58]) * stripe
     grass = fill(grass, m, 14, (1000, 700, 1140, 780), Y <= top, 5)
     grass = fill(grass, m, 10, (500, 800, 800, 870), Y >= low_edge, 5)
     plate = grass * (1 - road[..., None]) + paved * road[..., None]
+    # where the car was, the road runs on from the piece behind it to the piece in front of it, with its line and its edges
+    v = (Y - top) / (low_edge - top)
+    at = lambda x: np.stack([np.interp(v, v[640:896, x], blur(plate, 1)[640:896, x - 14:x + 15, i].mean(1)) for i in range(3)], -1)
+    gone = (ss(785, 805, X) * ss(1000, 980, X) * ss(-.3, -.1, v) * ss(1.35, 1.1, v))[..., None]
+    t = ss(782, 1004, X)[..., None]
+    plate = plate * (1 - gone) + (at(782) * (1 - t) + at(1004) * t + grain(a, (500, 800, 800, 870), 4)) * gone
+    line = np.zeros((H * 4, W * 4), np.uint8); cv2.polylines(line, [np.int32(np.float32([(778, 775.7), (871, 786), (980, 806.8), (1000, 811)]) * 4)], False, 255, 5)
+    line = blur(cv2.resize(line, (W, H), interpolation=cv2.INTER_AREA) / 255, .6)[..., None] * gone * .6
+    plate = plate * (1 - line) + np.float32([54, 98, 56]) * line
     light = np.clip(blur(a, 1.2) - blur(plate, 1.2), 0, 255) * (1 - np.clip(blur(m, 2) * 1.6, 0, 1))[..., None]
     light = np.where((m > .02)[..., None], 0, light) * (ss(590, 700, X) * ss(1090, 1000, X) * ss(664, 700, Y) * ss(828, 806, Y))[..., None]
     save('beam', light[660:832, 590:1090], 76)
@@ -317,7 +330,7 @@ FILES = {
     'relationships': (relationships, [], [], []),
     'childhood-trauma': (trauma, [], [], []),
     'biploar-disorder': (bipolar, [(285, 490)], [], lambda a: cv2.dilate(((blur(a, .7)[..., 0] > blur(a, .7)[..., 2] + 24) & (X > 285) & (X < 490) & (Y > 240) & (Y < 350)).astype(np.float32), np.ones((3, 3)))),
-    'pmmd-perimenopause': (hormones, [(520, 565), (590, 630), (690, 725), (820, 1196)], [(956, 654), (1060, 654)], [(815, 385, 1196, 660), (594, 396, 622, 420), (530, 468, 558, 494), (692, 480, 720, 506)]),
+    'pmmd-perimenopause': (hormones, [(520, 565), (590, 830), (830, 1196)], [(631, 659), (657, 664), (690, 658), (725, 649), (764, 644), (790, 649), (820, 656), (956, 654), (1060, 654)], [(815, 385, 1196, 660), (594, 396, 622, 420), (530, 468, 558, 494), (692, 480, 720, 506)]),
     'lgbtq': (lgbtq, [], [], [])
 }
 KEEP = {'depression': .82}
@@ -327,6 +340,7 @@ for file, (make, hide, knots, things) in FILES.items():
     a = np.asarray(Image.open(os.path.join(SRC, file + '.png')).convert('RGB')).astype(np.float32)
     LINES[make.__name__] = line = horizon(a, hide, knots)
     a = colors(a, line, things, KEEP.get(file, .6))
+    raw(make.__name__, a)
     if os.environ.get('LOOK'):
         v = a.copy(); v[np.abs(Y - line[None]) < 1] = (255, 0, 255)
         Image.fromarray(v.astype(np.uint8)).save(os.path.join(os.environ['LOOK'], make.__name__ + '.png'))

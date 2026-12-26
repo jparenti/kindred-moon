@@ -1,4 +1,4 @@
-/* The Adjust panel: flip between the sets of pictures, the color harmonies and the headline fonts, and try type sizes, weights,
+/* The Adjust panel: flip between the sets of pictures, the color harmonies, wide or close small scenes and the headline fonts, and try type sizes, weights,
    spacing, colors, tint and grain on the real page.
    It is only a tool for the design round. To remove it, delete its <script> line in index.html and this
    file. Nothing else depends on it.
@@ -23,7 +23,7 @@
     h4: ['H4', 'Small titles and questions', 23.6, 21.6],
     lead: ['Intro text', 'The first lines of a section', 23.6, 20.2],
     body: ['Body', 'Paragraphs and the form', 16, 16],
-    small: ['Small print', 'Notes, picture labels and the footer', 13.6, 13.6],
+    small: ['Small print', 'Notes and the footer', 13.6, 13.6],
     label: ['Labels', 'Menu and buttons', 12.24, 12.24]
   };
   const SCALES = ['h1', 'h2', 'big', 'h3', 'h4', 'lead'];      // these grow and shrink with the scale; the last three follow the body size
@@ -36,6 +36,7 @@
      Hedvig, the standard one, only has one weight */
   const FACES = {
     hedvig: { name: 'Hedvig', css: '"Hedvig KM", Georgia, serif', from: 400, to: 400, step: 1, weight: 400 },
+    issey: { name: 'TWK Issey', css: '"Issey KM", "Hedvig KM", Georgia, serif', from: 400, to: 400, step: 1, weight: 400 },
     season: { name: 'Season Mix', css: '"Season Mix-TRIAL", "Season Mix", "Hedvig KM", Georgia, serif', from: 100, to: 900, step: 10, weight: 400 },
     newsreader: { name: 'Newsreader', css: '"Newsreader KM", Georgia, serif', from: 200, to: 800, step: 1, weight: 460 },
     recoleta: { name: 'Recoleta', css: '"Recoleta DEMO", "Recoleta Regular DEMO", "Recoleta", "Hedvig KM", Georgia, serif', from: 400, to: 400, step: 1, weight: 400 },
@@ -58,7 +59,8 @@
   let look = KM.look(), store = { type: {}, ...Object.fromEntries(Object.keys(FACES).map(k => [k, {}])), new: {}, midjourney: {}, dusk: {}, pine: {} };
   try { store = { ...store, ...JSON.parse(localStorage.getItem(KEY)) }; } catch (e) { /* private window, or storage is off */ }
   const asked = new URLSearchParams(location.search).get('font');      // ?font=sentient in the address opens it with that font
-  if (KM.harmony()) store.type.harmony = KM.harmony(); else delete store.type.harmony;      // the one the page opened with
+  if (KM.harmony()) store.type.harmony = KM.harmony(); else delete store.type.harmony;      // the ones the page opened with
+  if (root.dataset.scenes) store.type.scenes = root.dataset.scenes; else delete store.type.scenes;
   if (asked in FACES) { if (asked === MAIN) delete store.type.face; else store.type.face = asked; }
   const together = () => ({ ...store.type, ...store[store.type.face || MAIN], ...store[look] });
   let set = together();
@@ -260,6 +262,24 @@
     learn(); apply(); build(); draw();
   }
 
+  /* the small scenes under "What you might be carrying": wide, or the same pictures closer. Only the new pictures have both */
+  const SCENES = { '': ['Wide', '9px 3px at 50% 74%, #6d8a66 98%', 'The whole landscape, with the subject small in it.'], close: ['Close', '27px 9px at 50% 74%, #6d8a66 98%', 'The same pictures, cropped so that the subject fills more of the frame.'] };
+  const small = el('<div><h3 id="scenes">“What you might be carrying” pictures</h3><div class="themes" role="radiogroup" aria-labelledby="scenes"></div><p class="note"></p></div>', box), sizes = small.children[1];
+  Object.entries(SCENES).forEach(([k, [name, boat]]) => {
+    const b = el(`<button type="button" role="radio"><i style="background:radial-gradient(circle at 50% 28%, #f3d3a0 5px, transparent 5.7px), radial-gradient(${boat}, transparent), linear-gradient(#3b5873, #a68879 46%, #b5736a 54%, #2a4a48 56%, #17302c)"></i>${name}</button>`, sizes);
+    b.addEventListener('click', () => scenesTo(k));
+    refresh.push(() => { const on = get('scenes', '') === k; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
+  });
+  arrows(sizes);
+  refresh.push(() => { small.hidden = look !== 'new'; small.lastChild.textContent = SCENES[get('scenes', '')][2]; });
+  async function scenesTo(to) {
+    const b = sizes.children[Object.keys(SCENES).indexOf(to)];
+    [...sizes.children].forEach(c => c.removeAttribute('aria-busy')); b.setAttribute('aria-busy', true);
+    let done = false; try { done = await KM.setLook(look, KM.harmony(), to); } catch (e) { done = null; }
+    if (done === false) return;
+    b.removeAttribute('aria-busy'); if (done !== null) change('scenes', to, '');
+  }
+
   /* headline font */
   el('<h3 id="face">Headline font</h3>', box);
   const faces = el('<div class="faces" role="radiogroup" aria-labelledby="face"></div>', box);
@@ -280,7 +300,7 @@
   refresh.push(() => { heavy.hidden = FACES[face()].from === FACES[face()].to; });
   heavy.querySelectorAll('input').forEach(i => refresh.unshift(() => { i.min = FACES[face()].from; i.max = FACES[face()].to; i.step = FACES[face()].step; }));
   const about = el('<p class="note"></p>', box);
-  refresh.push(() => { about.textContent = face() === 'newsreader' ? 'Newsreader is free. Its weight goes from 200 to 800, and 460 is the one used in the font comparison.' : face() === 'recoleta' ? (recoleta ? 'This is the Recoleta that is installed on this computer. It has one weight.' : 'Recoleta isn’t showing in this browser, so this is Hedvig Letters Serif. Open the page in Chrome on the Mac that has it installed.') : face() === 'sentient' ? '200 is Extralight, 300 Light, 400 Regular, 500 Medium and 700 Bold. Every number in between works too. 380 is about as heavy as the current headlines.' : face() === MAIN ? 'Hedvig Letters Serif only has one weight.' : season ? 'Weight moves every headline.' : 'Season Mix isn’t showing in this browser, so this is Hedvig Letters Serif, which only has one weight. Chrome shows fonts that are installed on your computer. Safari doesn’t.'; });
+  refresh.push(() => { about.textContent = face() === 'issey' ? 'TWK Issey is a paid font, here in Regular. It is only used for titles and headlines, so the larger opening paragraphs are in Geist.' : face() === 'newsreader' ? 'Newsreader is free. Its weight goes from 200 to 800, and 460 is the one used in the font comparison.' : face() === 'recoleta' ? (recoleta ? 'This is the Recoleta that is installed on this computer. It has one weight.' : 'Recoleta isn’t showing in this browser, so this is Hedvig Letters Serif. Open the page in Chrome on the Mac that has it installed.') : face() === 'sentient' ? '200 is Extralight, 300 Light, 400 Regular, 500 Medium and 700 Bold. Every number in between works too. 380 is about as heavy as the current headlines.' : face() === MAIN ? 'Hedvig Letters Serif only has one weight.' : season ? 'Weight moves every headline.' : 'Season Mix isn’t showing in this browser, so this is Hedvig Letters Serif, which only has one weight. Chrome shows fonts that are installed on your computer. Safari doesn’t.'; });
   el('<p class="note">Each font keeps its own sizes, weights and spacing for the headlines.</p>', box);
 
   /* type */
@@ -323,7 +343,7 @@
     refresh.push(...after);
   }
   /* outline the words that use a style for a moment */
-  const USES = { h1: 'h1, .contact h2', h2: 'h2:not(.name h2, .faq h2, .contact h2)', big: '.statement p, .beat', h3: '.row button, .name h2, .faq h2', h4: 'h3:not(.row h3), summary', lead: '.lead, .carry-head p', body: 'main p:not(.lead, .fine, .statement p, .beat, .carry-head p), .field label', small: '.fine, .tag, .foot-grid', label: '.bar nav a, .pill' };
+  const USES = { h1: 'h1, .contact h2', h2: 'h2:not(.name h2, .faq h2, .contact h2)', big: '.statement p, .beat', h3: '.row button, .name h2, .faq h2', h4: 'h3:not(.row h3), summary', lead: '.lead, .carry-head p', body: 'main p:not(.lead, .fine, .statement p, .beat, .carry-head p), .field label', small: '.fine, .foot-grid', label: '.bar nav a, .pill' };
   const flash = k => { if (!panel.hidden) document.querySelectorAll(USES[k]).forEach(e => e.animate([{ outline: '2px solid #e5a04c', outlineOffset: '6px' }, { outline: '2px solid #e5a04c', outlineOffset: '6px', offset: .7 }, { outline: '2px solid transparent', outlineOffset: '6px' }], 1100)); };
 
   learn(); build();
@@ -354,7 +374,7 @@
   $('.side').addEventListener('click', () => panel.classList.toggle('left'));
   ui.addEventListener('keydown', e => { if (e.key === 'Escape') show(false); e.stopPropagation(); });
   const peek = $('.peek'); let kept = null;
-  const hide = () => { if (!kept) { kept = set; set = {}; apply(true); if (kept.harmony) KM.setLook(look, ''); } }, back = () => { if (kept) { set = kept; kept = null; apply(true); draw(); if (set.harmony) KM.setLook(look, set.harmony); } };
+  const hide = () => { if (!kept) { kept = set; set = {}; apply(true); if (kept.harmony || kept.scenes) KM.setLook(look, '', ''); } }, back = () => { if (kept) { set = kept; kept = null; apply(true); draw(); if (set.harmony || set.scenes) KM.setLook(look, set.harmony || '', set.scenes || ''); } };
   peek.addEventListener('pointerdown', e => { peek.setPointerCapture(e.pointerId); hide(); });
   ['pointerup', 'pointercancel', 'blur'].forEach(n => peek.addEventListener(n, back));
   peek.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); hide(); } }); peek.addEventListener('keyup', back);
@@ -362,17 +382,18 @@
   let sure = 0;
   $('.reset').addEventListener('click', e => {
     if (!sure) { e.target.textContent = 'Sure?'; sure = setTimeout(() => { e.target.textContent = 'Reset all'; sure = 0; }, 2600); return; }
-    clearTimeout(sure); sure = 0; e.target.textContent = 'Reset all'; Object.keys(FACES).forEach(k => { store[k] = {}; }); set = {}; learn(); apply(); build(); draw(); out.hidden = true; if (KM.harmony()) harmonyTo('');
+    clearTimeout(sure); sure = 0; e.target.textContent = 'Reset all'; Object.keys(FACES).forEach(k => { store[k] = {}; }); set = {}; learn(); apply(); build(); draw(); out.hidden = true;
+    if (KM.harmony() || root.dataset.scenes) KM.setLook(look, '', '').then(() => { learn(); apply(); build(); draw(); });
   });
   /* readable first, then the exact values on the last line */
   const words = () => {
-    const L = [`Golden Dot settings, picked in a ${innerWidth} px wide window`, `Pictures: ${THEMES[look]}`, `Color harmony: ${HARMONIES[get('harmony', '')][0]}`, `Headline font: ${FACES[face()].name}, weight ${get('weight', FACES[face()].weight)}`];
+    const L = [`Golden Dot settings, picked in a ${innerWidth} px wide window`, `Pictures: ${THEMES[look]}`, `Color harmony: ${HARMONIES[get('harmony', '')][0]}`, `Small scenes: ${SCENES[get('scenes', '')][0]}`, `Headline font: ${FACES[face()].name}, weight ${get('weight', FACES[face()].weight)}`];
     if ('body' in set || 'ratio' in set) L.push(`Type scale: body ${body()} px, ratio ${ratio()}`);
     Object.keys(STYLES).forEach(k => { const own = Object.keys(set).filter(n => n.startsWith(k + '.')); if (own.length || 'ratio' in set || 'body' in set) L.push(`${STYLES[k][0]}: ${round(size(k), 1)} px` + own.filter(n => !n.endsWith('.size')).map(n => `, ${{ font: 'font', weight: 'weight', line: 'line height', track: 'tracking', case: 'case' }[n.split('.')[1]]} ${set[n]}${n.endsWith('.track') ? 'em' : ''}`).join('')); });
     COLORS.forEach(([n, name]) => { if (n in set) L.push(`${name}: ${set[n]}`); });
     if (get('tint.a', 0)) L.push(`Tint: ${get('tint', standard.tint)}, strength ${set['tint.a']}, ${get('tint.mode', 'soft-light')}, ${get('tint.drive', 1) ? 'opening and drive' : 'opening only'}`);
     ['sky', 'pictures', 'dark', 'light'].forEach(g => { if ('grain.' + g in set) L.push(`Grain, ${g}: ${set['grain.' + g]}`); });
-    if (L.length === 4) L.push('Nothing else has been changed.');
+    if (L.length === 5) L.push('Nothing else has been changed.');
     return L.join('\n') + '\n' + JSON.stringify({ theme: look, ...set });
   };
   $('.copy').addEventListener('click', async () => {

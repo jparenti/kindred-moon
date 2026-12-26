@@ -8,7 +8,7 @@ Pictures is the first thing in the Adjust panel: **New pictures** (the standard 
 
 | Set | `data-look` | Its own pictures |
 | --- | --- | --- |
-| New pictures | `new` | opening, moon and its light, pale moon for the morning, street, morning valley, in `assets/img/new/`, and the nine "carrying" scenes, in `assets/img/new/small/` |
+| New pictures | `new` | opening, moon and its light, street, morning valley, in `assets/img/new/`, and the nine "carrying" scenes, in `assets/img/new/small/` and closer in `assets/img/new/close/` |
 | Previous pictures | `midjourney` | opening, in `assets/img/midjourney/` |
 | Deep rose dusk | `dusk` | everything, in `assets/img/dusk/` |
 | Muted pine | `pine` | everything, in `assets/img/` |
@@ -30,6 +30,12 @@ The second group in the Adjust panel, for every set of pictures. The windows in 
 
 The gold outlines (circles, the "Reach out" button, small rings) have the color of the logo: `--brass` is `var(--gold)`.
 
+## Wide or close "carrying" pictures
+
+The third group in the Adjust panel, only for the new pictures. **Wide** is the standard. **Close** is the same nine pictures, cropped around the subject. `?scenes=close` in the address opens it directly. To make it the standard, put `data-scenes="close"` on `<html>` in `index.html`.
+
+The close pictures are made by `source/closer.py`, and `close: part(...)` in `js/carrying.js` says which part of the picture is left. `js/scenes.js` draws both. The moon sits higher in the close ones (`HIGH`), in the same place in all nine. The birds, the kite, the boat and the car are also a little larger there than the crop alone would make them.
+
 ## Type
 
 Headlines are in Hedvig Letters Serif for now, with Geist for the rest. The scale starts from body 16 and ratio 1.25, and the H1 is 1.25 times the H2. In a window 1728 px wide that gives 80.4, 64.3, 56.1, 40, 26.1, 25.2, 16, 13.6 and 12.2 px. The sizes are at the top of `css/site.css`, and `STYLES` in `js/adjust.js` holds the same numbers for the panel.
@@ -42,15 +48,22 @@ Headlines are in Hedvig Letters Serif for now, with Geist for the rest. The scal
 - The circles open with an exponential ease-out that takes about a second: half of the circle is there after a tenth of a second. The moon phase between Teens, Women and Families has the same speed, and leans over by 27 degrees.
 - In "How it starts" the moon passes behind the dark section to the round light in the picture (`data-behind`). The room is dark until it gets there. `room-dark.webp` is that picture with the light off, made by `source/room_dark.py`.
 - The dot of the logo at the bottom fades in and moves up a little (`data-rise`), with an exponential ease-out that is most of the way there in a tenth of a second.
-- In the morning at the bottom, the new set has its own pale moon, `new/moon-day.webp`. Its shadow is see-through, so the sky shows there.
+- In the new set, the moon at the bottom of the page is the one from the top. The other sets have a paler one in the morning (`--day`).
+- The light around the new moon ended too soon and looked like a ring. `glow.webp` is now only the bright part near the moon, and `LIGHT` in `js/scene.js` goes on from there and fades out slowly, as fine specks.
+- Between Teens, Women and Families there are two wipes with the same shape, speed and easing: the first takes the picture off the gold moon, and when the circle is all gold, the second brings in the next picture (`turnTo` in `js/site.js`). A click during the first wipe only changes which picture comes.
+- Francesca's photo stays open until only its lower edge is left in the window: `data-keep` is how far its middle is above the window by then, in parts of its own size.
+
+The lamps in the house at the top flicker a little (`flicker()` in `js/site.js`, and the lines about `uLamps` in the shader in `js/scene.js`). The porch and the windows each do it at their own pace, by a few percent. Only the part of the canvas around the house is drawn again. It is off for people who ask for reduced motion.
 
 ## Switching headline fonts
 
-The Headline font switch is in the Adjust panel: Hedvig, Season Mix, Newsreader, Recoleta and Sentient, with a weight slider for the fonts that have more than one. Season Mix and Recoleta are paid fonts. Their files are not in this repository and must not be, so they only show on computers that have them installed, in Chrome. Newsreader is free (SIL Open Font License, `assets/fonts/newsreader-OFL.txt`), from 200 to 800, and starts at 460. Sentient is a variable font, so the slider takes every number from 200 to 700. Each font keeps its own headline sizes, weights and spacing. `?font=season`, `newsreader`, `recoleta` or `sentient` in the address opens one directly.
+The Headline font switch is in the Adjust panel: Hedvig, TWK Issey, Season Mix, Newsreader, Recoleta and Sentient, with a weight slider for the fonts that have more than one. Season Mix and Recoleta are paid fonts. Their files are not in this repository and must not be, so they only show on computers that have them installed, in Chrome. Newsreader is free (SIL Open Font License, `assets/fonts/newsreader-OFL.txt`), from 200 to 800, and starts at 460. Sentient is a variable font, so the slider takes every number from 200 to 700. Each font keeps its own headline sizes, weights and spacing. `?font=issey`, `season`, `newsreader`, `recoleta` or `sentient` in the address opens one directly.
 
 In the code, the font is `data-face` on `<html>`. To make another font the standard, for example Newsreader, put `data-face="newsreader"` in `index.html` and the picked weight in its block of `css/site.css`.
 
 Sentient's license (ITF Free Font License 2.0, from Fontshare) allows using it on your own website, but not passing the file on through a repository. This repository is public, so the file is left out of it. To see Sentient on your computer, copy `Sentient-Variable.woff2` from the Fontshare download into `assets/fonts/`; git ignores it. Without that file, the page loads the font from Fontshare's own server.
+
+TWK Issey (Weltkern) is a paid font. The notice in the file forbids changing it and storing it on a public server, so it is left out of this repository too. To see it on your computer, copy `twkissey-regular.woff2` into `assets/fonts/`; git ignores it. Without the file, the page shows Hedvig. The website needs a web license for it before it goes live. It is only for headlines: with Issey picked, the intro texts are in Geist.
 
 ## The code behind the sets
 
@@ -76,19 +89,21 @@ node stills.js http://localhost:8000/round-5/golden-dot/ ../assets/img   # for b
 
 ### The new set
 
-The originals are `hero.png`, `moon.png`, `moon-alt.png`, `houses-0.png` to `houses-3.png`, `morning-hills.png` and a folder with the nine "carrying" pictures. COLORS is a picture with the colors to match.
+The originals are `hero.png`, `moon.png`, `houses-0.png` to `houses-3.png`, `morning-hills.png` and a folder with the nine "carrying" pictures. COLORS is a picture with the colors to match.
 
 ```
 python midjourney.py hero.png COLORS.png ../assets/img new      # hero.png made 2912 px wide first
-python moon.py moon.png ../assets/img moon-alt.png
+python moon.py moon.png ../assets/img
 python street.py FOLDER ../assets/img
 python morning.py morning-hills.png ../assets/img
 python room_dark.py ../assets/img
 python carrying.py CARRYING ../assets/img              # or only one: anxiety depression adhd ...
+RAW=RAWFOLDER python carrying.py CARRYING ../assets/img                               # the same, and keeps everything without loss for the close ones
+MODEL=MODELS/realesrgan-x4plus python closer.py RAWFOLDER BIGFOLDER ../assets/img     # or only one: bg-anxiety, boat, kite ...
 node stills.js http://localhost:8000/round-5/golden-dot/ ../assets/img new
 ```
 
-Each script says at the top what it does. They cut the sky away, match the colors to the opening, and cut the picture into layers that move at different speeds. The outlines in them fit these pictures only. `carrying.py` also cuts out what moves in a small scene (leaves, cloud, car, boat, birds, kite, tree) and fills the picture in behind it; `js/carrying.js` moves the pieces. The left half of `houses-0.png` is left out, because Midjourney painted a tree and a house there on top of each other.
+Each script says at the top what it does. They cut the sky away, match the colors to the opening, and cut the picture into layers that move at different speeds. The outlines in them fit these pictures only. `carrying.py` also cuts out what moves in a small scene (leaves, cloud, car, boat, birds, kite, tree) and fills the picture in behind it; `js/carrying.js` moves the pieces. `closer.py` enlarges the crops with Real-ESRGAN (`pip install ncnn`, and the model files from the `realesrgan-ncnn-py` package), which keeps edges sharp but takes the grain out, so it puts back grain that measures the same as in the wide pictures. The left half of `houses-0.png` is left out, because Midjourney painted a tree and a house there on top of each other.
 
 ### The previous set
 
